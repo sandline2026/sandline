@@ -42,8 +42,8 @@ export default function FlashSaleBanner() {
     return () => clearInterval(interval);
   }, []);
 
-  // Do not render Flash Sale Banner on Admin pages
-  if (pathname?.startsWith("/admin")) {
+  // Do not render Flash Sale Banner on Admin or Assessment pages
+  if (pathname?.startsWith("/admin") || pathname?.startsWith("/assessment")) {
     return null;
   }
 

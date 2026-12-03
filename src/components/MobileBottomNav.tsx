@@ -35,9 +35,10 @@ export default function MobileBottomNav() {
     return () => subscription.unsubscribe();
   }, [supabase]);
 
-  // Hide bottom bar on admin, checkout, and product detail pages
+  // Hide bottom bar on admin, assessment, checkout, and product detail pages
   if (
     pathname?.startsWith("/admin") ||
+    pathname?.startsWith("/assessment") ||
     pathname?.startsWith("/checkout") ||
     pathname?.startsWith("/product/")
   ) {

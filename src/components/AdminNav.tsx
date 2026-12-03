@@ -14,6 +14,7 @@ import {
   Megaphone,
   MessageSquare,
   ArrowUpRight,
+  ClipboardCheck,
 } from "lucide-react";
 
 const links = [
@@ -27,6 +28,7 @@ const links = [
   { href: "/admin/notify-requests", label: "Restock Waitlist", icon: BellRing },
   { href: "/admin/ads", label: "Ad Campaigns", icon: Megaphone },
   { href: "/admin/chats", label: "Support Chats", icon: MessageSquare },
+  { href: "/admin/assessments", label: "Round 3 Test", icon: ClipboardCheck },
 ];
 
 export default function AdminNav() {
