@@ -87,6 +87,7 @@ export default function AdminAssessmentsClient({
               <th>Password</th>
               <th>Status</th>
               <th>MCQ Score</th>
+              <th>Coding Cases</th>
               <th>Warnings</th>
               <th>Action</th>
             </tr>
@@ -121,6 +122,11 @@ export default function AdminAssessmentsClient({
                     <td style={{ fontWeight: 700 }}>
                       {rec && rec.payload.mcqScore !== undefined
                         ? `${rec.payload.mcqScore} / ${rec.payload.mcqMaxScore}`
+                        : "—"}
+                    </td>
+                    <td style={{ fontSize: "12px", fontWeight: 600 }}>
+                      {rec && rec.payload.codingAnswers
+                        ? `Q1: ${rec.payload.codingAnswers.code1PassedCases ?? 0}/5 • Q2: ${rec.payload.codingAnswers.code2PassedCases ?? 0}/5`
                         : "—"}
                     </td>
                     <td>
@@ -247,7 +253,9 @@ export default function AdminAssessmentsClient({
               <h3 style={{ fontSize: "13px", display: "flex", alignItems: "center", gap: "6px", marginBottom: "8px" }}>
                 <Code2 size={16} />
                 <span>
-                  Coding Q1 ({selected.payload.codingAnswers?.code1Language?.toUpperCase() || "PYTHON"})
+                  Coding Q1 ({selected.payload.codingAnswers?.code1Language?.toUpperCase() || "PYTHON"} —{" "}
+                  {selected.payload.codingAnswers?.code1PassedCases ?? 0}/
+                  {selected.payload.codingAnswers?.code1TotalCases ?? 5} Passed)
                 </span>
               </h3>
               <pre
@@ -269,7 +277,9 @@ export default function AdminAssessmentsClient({
               <h3 style={{ fontSize: "13px", display: "flex", alignItems: "center", gap: "6px", marginBottom: "8px" }}>
                 <Code2 size={16} />
                 <span>
-                  Coding Q2 ({selected.payload.codingAnswers?.code2Language?.toUpperCase() || "PYTHON"})
+                  Coding Q2 ({selected.payload.codingAnswers?.code2Language?.toUpperCase() || "PYTHON"} —{" "}
+                  {selected.payload.codingAnswers?.code2PassedCases ?? 0}/
+                  {selected.payload.codingAnswers?.code2TotalCases ?? 5} Passed)
                 </span>
               </h3>
               <pre

@@ -137,8 +137,12 @@ export interface StoredAssessmentPayload {
   codingAnswers?: {
     code1Language: "python" | "cpp";
     code1Source: string;
+    code1PassedCases?: number;
+    code1TotalCases?: number;
     code2Language: "python" | "cpp";
     code2Source: string;
+    code2PassedCases?: number;
+    code2TotalCases?: number;
   };
   violationCount: number;
   violations: ProctorViolationLog[];
@@ -190,6 +194,267 @@ export function verifySessionToken(token: string, expectedRegId: string): boolea
   if (Date.now() - issuedAt > 6 * 60 * 60 * 1000) return false;
   const expectedSig = crypto.createHmac("sha256", TOKEN_SECRET).update(`${regId}:${issuedAt}`).digest("hex");
   return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig));
+}
+
+export interface ServerTestCase {
+  id: number;
+  isSample: boolean;
+  input: string;
+  expectedOutput: string;
+}
+
+export const CODING_TEST_CASES: Record<string, ServerTestCase[]> = {
+  "code-1": [
+    { id: 1, isSample: true, input: "5 100\n34 70 22 60 48", expectedOutput: "94" },
+    { id: 2, isSample: true, input: "3 40\n25 30 35", expectedOutput: "-1" },
+    { id: 3, isSample: false, input: "6 50\n10 25 25 40 15 35", expectedOutput: "50" },
+    {
+      id: 4,
+      isSample: false,
+      input: "4 3000000000\n1500000000 1400000000 2000000000 1000000000",
+      expectedOutput: "3000000000",
+    },
+    { id: 5, isSample: false, input: "2 20\n10 10", expectedOutput: "20" },
+  ],
+  "code-2": [
+    { id: 1, isSample: true, input: "6 3\n1 -1 2 3 -2 2", expectedOutput: "4" },
+    { id: 2, isSample: true, input: "3 2\n1 1 1", expectedOutput: "2" },
+    { id: 3, isSample: false, input: "5 0\n0 0 1 -1 0", expectedOutput: "10" },
+    { id: 4, isSample: false, input: "4 -5\n-2 -3 -1 -4", expectedOutput: "2" },
+    { id: 5, isSample: false, input: "4 7\n3 7 -2 2", expectedOutput: "2" },
+  ],
+};
+
+export interface TestCaseVerdict {
+  caseId: number;
+  isSample: boolean;
+  passed: boolean;
+  status: string;
+  input?: string;
+  expectedOutput?: string;
+  actualOutput?: string;
+  errorMessage?: string;
+  timeMs?: string;
+}
+
+function normalizeOutput(str: string | null | undefined): string {
+  return String(str || "")
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .trim();
+}
+
+export function signCodePassToken(regId: string, questionId: string, passedCount: number, totalCount: number) {
+  const payload = `${regId}:${questionId}:${passedCount}:${totalCount}`;
+  const sig = crypto.createHmac("sha256", TOKEN_SECRET).update(payload).digest("hex");
+  return `${payload}:${sig}`;
+}
+
+export function verifyCodePassToken(
+  token: string | undefined,
+  expectedRegId: string,
+  expectedQuestionId: string
+): { valid: boolean; passedCount: number; totalCount: number } {
+  if (!token) return { valid: false, passedCount: 0, totalCount: 5 };
+  const parts = token.split(":");
+  if (parts.length !== 5) return { valid: false, passedCount: 0, totalCount: 5 };
+  const [regId, questionId, passedStr, totalStr, sig] = parts;
+  if (regId !== expectedRegId || questionId !== expectedQuestionId) {
+    return { valid: false, passedCount: 0, totalCount: 5 };
+  }
+  const passedCount = Number(passedStr);
+  const totalCount = Number(totalStr);
+  if (!Number.isFinite(passedCount) || !Number.isFinite(totalCount)) {
+    return { valid: false, passedCount: 0, totalCount: 5 };
+  }
+  const expectedSig = crypto
+    .createHmac("sha256", TOKEN_SECRET)
+    .update(`${regId}:${questionId}:${passedCount}:${totalCount}`)
+    .digest("hex");
+  if (sig.length !== expectedSig.length) return { valid: false, passedCount: 0, totalCount: 5 };
+  const valid = crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig));
+  return { valid, passedCount, totalCount };
+}
+
+async function runBatchWithJudge0(
+  cases: ServerTestCase[],
+  language: "python" | "cpp",
+  sourceCode: string
+): Promise<TestCaseVerdict[] | null> {
+  const languageId = language === "cpp" ? 54 : 71;
+  try {
+    const createRes = await fetch("https://ce.judge0.com/submissions/batch?base64_encoded=false", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        submissions: cases.map((tc) => ({
+          language_id: languageId,
+          source_code: sourceCode,
+          stdin: tc.input,
+        })),
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!createRes.ok) return null;
+    const tokensData = (await createRes.json()) as { token?: string }[];
+    const tokens = tokensData.map((t) => t.token).filter(Boolean) as string[];
+    if (tokens.length !== cases.length) return null;
+
+    let subs: any[] = [];
+    for (let attempt = 0; attempt < 14; attempt++) {
+      await new Promise((r) => setTimeout(r, attempt === 0 ? 700 : 750));
+      const pollRes = await fetch(
+        `https://ce.judge0.com/submissions/batch?tokens=${tokens.join(",")}&base64_encoded=false`,
+        { signal: AbortSignal.timeout(8000) }
+      );
+      if (!pollRes.ok) continue;
+      const pollJson = await pollRes.json();
+      subs = pollJson?.submissions || [];
+      const allDone = subs.length === cases.length && subs.every((s) => s?.status?.id > 2);
+      if (allDone) break;
+    }
+
+    if (subs.length !== cases.length || subs.some((s) => !s?.status || s.status.id <= 2)) {
+      return null;
+    }
+
+    return cases.map((tc, i) => {
+      const sub = subs[i];
+      const statusId = sub.status.id;
+      const statusDesc = sub.status.description || "Error";
+      const actual = normalizeOutput(sub.stdout);
+      const expected = normalizeOutput(tc.expectedOutput);
+      const passed = statusId === 3 && actual === expected;
+      const errMsg = sub.compile_output || sub.stderr || sub.message || "";
+
+      return {
+        caseId: tc.id,
+        isSample: tc.isSample,
+        passed,
+        status: passed ? "Passed" : statusId === 3 ? "Wrong Answer" : statusDesc,
+        ...(tc.isSample
+          ? {
+              input: tc.input,
+              expectedOutput: tc.expectedOutput,
+              actualOutput: actual,
+            }
+          : {}),
+        ...(errMsg ? { errorMessage: String(errMsg).slice(0, 500) } : {}),
+        timeMs: sub.time ? `${Math.round(Number(sub.time) * 1000)}ms` : undefined,
+      };
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function runCasesWithGodbolt(
+  cases: ServerTestCase[],
+  language: "python" | "cpp",
+  sourceCode: string
+): Promise<TestCaseVerdict[] | null> {
+  const compilerId = language === "cpp" ? "g142" : "python312";
+  try {
+    const results = await Promise.all(
+      cases.map(async (tc): Promise<TestCaseVerdict> => {
+        const res = await fetch(`https://godbolt.org/api/compiler/${compilerId}/compile`, {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            source: sourceCode,
+            options: {
+              userArguments: language === "cpp" ? "-O2 -std=c++17" : "",
+              executeParameters: { stdin: tc.input },
+              compilerOptions: { executorRequest: true },
+            },
+          }),
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!res.ok) throw new Error(`Godbolt HTTP ${res.status}`);
+        const data = await res.json();
+        const compileCode = data?.buildResult?.code ?? 0;
+        const compileErr = (data?.buildResult?.stderr || [])
+          .map((l: any) => l.text)
+          .join("\n");
+        if (compileCode !== 0 || !data.didExecute) {
+          return {
+            caseId: tc.id,
+            isSample: tc.isSample,
+            passed: false,
+            status: "Compilation Error",
+            errorMessage: (compileErr || "Compilation failed").slice(0, 500),
+            ...(tc.isSample ? { input: tc.input, expectedOutput: tc.expectedOutput, actualOutput: "" } : {}),
+          };
+        }
+
+        const actual = normalizeOutput((data.stdout || []).map((l: any) => l.text).join("\n"));
+        const stderr = (data.stderr || []).map((l: any) => l.text).join("\n");
+        const expected = normalizeOutput(tc.expectedOutput);
+        const passed = data.code === 0 && !data.timedOut && actual === expected;
+
+        return {
+          caseId: tc.id,
+          isSample: tc.isSample,
+          passed,
+          status: data.timedOut
+            ? "Time Limit Exceeded"
+            : data.code !== 0
+            ? "Runtime Error"
+            : passed
+            ? "Passed"
+            : "Wrong Answer",
+          ...(tc.isSample
+            ? {
+                input: tc.input,
+                expectedOutput: tc.expectedOutput,
+                actualOutput: actual,
+              }
+            : {}),
+          ...(stderr ? { errorMessage: stderr.slice(0, 500) } : {}),
+          timeMs: data.execTime !== undefined ? `${data.execTime}ms` : undefined,
+        };
+      })
+    );
+    return results;
+  } catch {
+    return null;
+  }
+}
+
+export async function runCodingTestCases(
+  questionId: string,
+  language: "python" | "cpp",
+  sourceCode: string
+) {
+  const cases = CODING_TEST_CASES[questionId];
+  if (!cases) {
+    throw new Error("Invalid coding question ID.");
+  }
+
+  let verdicts = await runBatchWithJudge0(cases, language, sourceCode);
+  let runner = "Judge0 CE";
+  if (!verdicts) {
+    verdicts = await runCasesWithGodbolt(cases, language, sourceCode);
+    runner = "Compiler Explorer";
+  }
+
+  if (!verdicts) {
+    throw new Error("Code execution sandbox temporarily busy. Please click Run & Verify again.");
+  }
+
+  const passedCount = verdicts.filter((v) => v.passed).length;
+  return {
+    verdicts,
+    passedCount,
+    totalCount: cases.length,
+    allPassed: passedCount === cases.length,
+    runner,
+  };
 }
 
 export function gradeMcqAnswers(mcqAnswers: Record<number, number>) {
@@ -336,10 +601,10 @@ export async function sendAssessmentReportEmail(payload: StoredAssessmentPayload
       <h3 style="margin-top: 20px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px;">Proctoring Log</h3>
       <ul style="font-size: 13px;">${violationRows}</ul>
 
-      <h3 style="margin-top: 20px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px;">Coding Question 1 (${escapeHtml(payload.codingAnswers?.code1Language || "python")})</h3>
+      <h3 style="margin-top: 20px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px;">Coding Question 1 (${escapeHtml(payload.codingAnswers?.code1Language || "python")} — Passed ${payload.codingAnswers?.code1PassedCases ?? 0}/${payload.codingAnswers?.code1TotalCases ?? 5} Cases)</h3>
       <pre style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 6px; font-size: 12px; overflow-x: auto; white-space: pre-wrap;">${escapeHtml(payload.codingAnswers?.code1Source || "(No code submitted)")}</pre>
 
-      <h3 style="margin-top: 20px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px;">Coding Question 2 (${escapeHtml(payload.codingAnswers?.code2Language || "python")})</h3>
+      <h3 style="margin-top: 20px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px;">Coding Question 2 (${escapeHtml(payload.codingAnswers?.code2Language || "python")} — Passed ${payload.codingAnswers?.code2PassedCases ?? 0}/${payload.codingAnswers?.code2TotalCases ?? 5} Cases)</h3>
       <pre style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 6px; font-size: 12px; overflow-x: auto; white-space: pre-wrap;">${escapeHtml(payload.codingAnswers?.code2Source || "(No code submitted)")}</pre>
 
       <p style="font-size: 12px; color: #64748B; margin-top: 20px;">University ID card image is attached with this email and archived in /admin/assessments.</p>

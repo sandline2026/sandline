@@ -243,7 +243,9 @@ if __name__ == "__main__":
         prices = list(map(int, data[2:2 + n]))
         print(max_bundle_value(prices, budget))
 `,
-      cpp: `#include <bits/stdc++.h>
+      cpp: `#include <iostream>
+#include <vector>
+#include <algorithm>
 using namespace std;
 
 long long maxBundleValue(vector<long long>& prices, long long budget) {
@@ -309,7 +311,9 @@ if __name__ == "__main__":
         nums = list(map(int, data[2:2 + n]))
         print(count_subarrays_with_sum(nums, k))
 `,
-      cpp: `#include <bits/stdc++.h>
+      cpp: `#include <iostream>
+#include <vector>
+#include <unordered_map>
 using namespace std;
 
 long long countSubarraysWithSum(const vector<long long>& nums, long long k) {

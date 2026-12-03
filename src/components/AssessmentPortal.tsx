@@ -22,7 +22,30 @@ import {
   EyeOff,
   RotateCcw,
   FileCheck2,
+  Play,
+  XCircle,
+  Loader2,
 } from "lucide-react";
+
+interface TestCaseVerdict {
+  caseId: number;
+  isSample: boolean;
+  passed: boolean;
+  status: string;
+  input?: string;
+  expectedOutput?: string;
+  actualOutput?: string;
+  errorMessage?: string;
+  timeMs?: string;
+}
+
+interface CodeRunResult {
+  verdicts: TestCaseVerdict[];
+  passedCount: number;
+  totalCount: number;
+  allPassed: boolean;
+  runner?: string;
+}
 
 interface CandidateSession {
   regId: string;
@@ -70,8 +93,14 @@ export default function AssessmentPortal() {
   const [mcqAnswers, setMcqAnswers] = useState<Record<number, number>>({});
   const [code1Lang, setCode1Lang] = useState<"python" | "cpp">("python");
   const [code1Source, setCode1Source] = useState(ROUND3_CODING[0].starterCode.python);
+  const [code1RunResult, setCode1RunResult] = useState<CodeRunResult | null>(null);
+  const [code1PassToken, setCode1PassToken] = useState<string | null>(null);
   const [code2Lang, setCode2Lang] = useState<"python" | "cpp">("python");
   const [code2Source, setCode2Source] = useState(ROUND3_CODING[1].starterCode.python);
+  const [code2RunResult, setCode2RunResult] = useState<CodeRunResult | null>(null);
+  const [code2PassToken, setCode2PassToken] = useState<string | null>(null);
+  const [runningCode, setRunningCode] = useState(false);
+  const [runError, setRunError] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(ASSESSMENT_DURATION_MINUTES * 60);
 
   // Proctoring state
@@ -97,8 +126,12 @@ export default function AssessmentPortal() {
     mcqAnswers,
     code1Lang,
     code1Source,
+    code1PassToken,
+    code1RunResult,
     code2Lang,
     code2Source,
+    code2PassToken,
+    code2RunResult,
     violations,
     candidate,
     sessionToken,
@@ -112,8 +145,12 @@ export default function AssessmentPortal() {
       mcqAnswers,
       code1Lang,
       code1Source,
+      code1PassToken,
+      code1RunResult,
       code2Lang,
       code2Source,
+      code2PassToken,
+      code2RunResult,
       violations,
       candidate,
       sessionToken,
@@ -125,8 +162,12 @@ export default function AssessmentPortal() {
     mcqAnswers,
     code1Lang,
     code1Source,
+    code1PassToken,
+    code1RunResult,
     code2Lang,
     code2Source,
+    code2PassToken,
+    code2RunResult,
     violations,
     candidate,
     sessionToken,
@@ -165,8 +206,12 @@ export default function AssessmentPortal() {
             codingAnswers: {
               code1Language: cur.code1Lang,
               code1Source: cur.code1Source,
+              code1PassToken: cur.code1PassToken || undefined,
+              code1PassedCases: cur.code1RunResult?.passedCount || 0,
               code2Language: cur.code2Lang,
               code2Source: cur.code2Source,
+              code2PassToken: cur.code2PassToken || undefined,
+              code2PassedCases: cur.code2RunResult?.passedCount || 0,
             },
             violationCount: finalViolations.length,
             violations: finalViolations,
@@ -174,6 +219,12 @@ export default function AssessmentPortal() {
           }),
         });
         const data = await res.json();
+        if (!res.ok && reason === "submitted") {
+          isSubmittingRef.current = false;
+          setSubmitting(false);
+          showToast(data.error || "Pass all coding test cases before submitting.");
+          return;
+        }
         setReceipt({
           submissionId: data.submissionId || `SL-R3-${cur.candidate?.regId || "DONE"}`,
           submittedAt: data.submittedAt || new Date().toISOString(),
@@ -184,6 +235,12 @@ export default function AssessmentPortal() {
           document.exitFullscreen().catch(() => {});
         }
       } catch {
+        if (reason === "submitted") {
+          isSubmittingRef.current = false;
+          setSubmitting(false);
+          showToast("Submission failed due to network error. Please retry.");
+          return;
+        }
         setReceipt({
           submissionId: `SL-R3-${cur.candidate?.regId || "LOCAL"}`,
           submittedAt: new Date().toISOString(),
@@ -194,8 +251,49 @@ export default function AssessmentPortal() {
         setSubmitting(false);
       }
     },
-    []
+    [showToast]
   );
+
+  async function handleRunCode(questionId: string, language: "python" | "cpp", sourceCode: string) {
+    setRunningCode(true);
+    setRunError(null);
+    try {
+      const res = await fetch("/api/assessment/run-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          regId: candidate?.regId,
+          sessionToken,
+          questionId,
+          language,
+          sourceCode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRunError(data.error || "Execution failed.");
+        return;
+      }
+      const runResult: CodeRunResult = {
+        verdicts: data.verdicts || [],
+        passedCount: data.passedCount || 0,
+        totalCount: data.totalCount || 5,
+        allPassed: Boolean(data.allPassed),
+        runner: data.runner,
+      };
+      if (questionId === "code-1") {
+        setCode1RunResult(runResult);
+        setCode1PassToken(data.allPassed ? data.passToken : null);
+      } else {
+        setCode2RunResult(runResult);
+        setCode2PassToken(data.allPassed ? data.passToken : null);
+      }
+    } catch {
+      setRunError("Network error contacting compiler sandbox. Please try again.");
+    } finally {
+      setRunningCode(false);
+    }
+  }
 
   const recordViolation = useCallback(
     (type: string, detail: string) => {
@@ -720,7 +818,7 @@ export default function AssessmentPortal() {
                   <strong>No Extensions or AI Assistants:</strong> Grammarly, ChatGPT/Copilot sidebars, or injected browser overlays are actively monitored and logged as cheating violations. Disable extensions before starting.
                 </li>
                 <li>
-                  <strong>Strict Exam Window (5 Dec 2026, 2:00 PM – 3:30 PM IST):</strong> 15 Moderate MCQs (Frontend + Aptitude, 2 marks each) and 2 Moderate Coding Questions (solve in <strong>Python 3</strong> or <strong>C++17</strong>). Maximum duration is 90 minutes and all tests auto-submit strictly at <strong>3:30 PM IST</strong>.
+                  <strong>Case-Based Coding Gate (5 Dec 2026, 2:00 PM – 3:30 PM IST):</strong> 15 Moderate MCQs (2 marks each) + 2 Moderate Coding Problems (<strong>Python 3</strong> or <strong>C++17</strong>). Each coding problem runs against <strong>5 test cases (2 sample + 3 hidden)</strong> — all 5/5 must pass to unlock Coding Problem 2 and submit. Hard cutoff at <strong>3:30 PM IST</strong>.
                 </li>
                 <li>
                   <strong>One Attempt Only:</strong> Do not refresh or close the browser; all activity and violations are archived for founder review.
@@ -957,16 +1055,28 @@ export default function AssessmentPortal() {
               <div>
                 • <strong>MCQs Answered:</strong> {answeredMcqCount} of {ROUND3_MCQS.length}
               </div>
-              <div>
-                • <strong>Coding Q1:</strong> {code1Lang.toUpperCase()} ({code1Source.length} chars)
+              <div className="flex justify-between">
+                <span>• <strong>Coding Q1 ({code1Lang.toUpperCase()}):</strong></span>
+                <span className={code1PassToken ? "text-emerald-700 font-bold" : "text-red-600 font-bold"}>
+                  {code1PassToken ? "5/5 Test Cases Passed ✅" : `${code1RunResult?.passedCount || 0}/5 Passed 🔒`}
+                </span>
               </div>
-              <div>
-                • <strong>Coding Q2:</strong> {code2Lang.toUpperCase()} ({code2Source.length} chars)
+              <div className="flex justify-between">
+                <span>• <strong>Coding Q2 ({code2Lang.toUpperCase()}):</strong></span>
+                <span className={code2PassToken ? "text-emerald-700 font-bold" : "text-red-600 font-bold"}>
+                  {code2PassToken ? "5/5 Test Cases Passed ✅" : `${code2RunResult?.passedCount || 0}/5 Passed 🔒`}
+                </span>
               </div>
             </div>
-            <p className="text-xs text-slate-500">
-              Once submitted, you cannot reopen or edit your responses.
-            </p>
+            {(!code1PassToken || !code2PassToken) ? (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
+                <strong>Gate Locked:</strong> You must pass all 5/5 test cases in both Coding Problem 1 and Coding Problem 2 before manual submission.
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">
+                Once submitted, you cannot reopen or edit your responses.
+              </p>
+            )}
             <div className="flex gap-3">
               <button
                 type="button"
@@ -978,8 +1088,8 @@ export default function AssessmentPortal() {
               <button
                 type="button"
                 onClick={() => submitAssessment("submitted")}
-                disabled={submitting}
-                className="flex-1 py-2.5 rounded-lg bg-[#0E4B4A] text-white text-xs font-semibold cursor-pointer"
+                disabled={submitting || !code1PassToken || !code2PassToken}
+                className="flex-1 py-2.5 rounded-lg bg-[#0E4B4A] text-white text-xs font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 {submitting ? "Submitting..." : "Confirm Submit"}
               </button>
@@ -1034,18 +1144,38 @@ export default function AssessmentPortal() {
             <div className="space-y-2">
               {ROUND3_CODING.map((c, idx) => {
                 const isCurrent = activeView.kind === "code" && activeView.index === idx;
+                const isLocked = idx === 1 && !code1PassToken;
+                const isPassed = idx === 0 ? Boolean(code1PassToken) : Boolean(code2PassToken);
                 return (
                   <button
                     key={c.id}
                     type="button"
-                    onClick={() => setActiveView({ kind: "code", index: idx })}
-                    className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${
-                      isCurrent
-                        ? "bg-[#1B2420] text-[#E8D3A2] border-[#C5A866]"
-                        : "bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100"
+                    onClick={() => {
+                      if (isLocked) {
+                        showToast("Pass all 5/5 test cases in Coding Problem 1 first to unlock Problem 2.");
+                        return;
+                      }
+                      setRunError(null);
+                      setActiveView({ kind: "code", index: idx });
+                    }}
+                    className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold transition border ${
+                      isLocked
+                        ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed"
+                        : isCurrent
+                        ? "bg-[#1B2420] text-[#E8D3A2] border-[#C5A866] cursor-pointer"
+                        : isPassed
+                        ? "bg-emerald-50 text-emerald-900 border-emerald-400 cursor-pointer"
+                        : "bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100 cursor-pointer"
                     }`}
                   >
-                    <div className="truncate">{c.title}</div>
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="truncate">{c.title}</span>
+                      {isLocked ? (
+                        <Lock size={12} className="shrink-0" />
+                      ) : isPassed ? (
+                        <CheckCircle2 size={13} className="shrink-0 text-emerald-600" />
+                      ) : null}
+                    </div>
                     <div className="text-[10px] opacity-75 mt-0.5">{c.topic}</div>
                   </button>
                 );
@@ -1221,6 +1351,17 @@ export default function AssessmentPortal() {
                 const code = isFirst ? code1Source : code2Source;
                 const setLang = isFirst ? setCode1Lang : setCode2Lang;
                 const setCode = isFirst ? setCode1Source : setCode2Source;
+                const runResult = isFirst ? code1RunResult : code2RunResult;
+                const passToken = isFirst ? code1PassToken : code2PassToken;
+                const invalidatePass = () => {
+                  if (isFirst) {
+                    setCode1PassToken(null);
+                    setCode1RunResult(null);
+                  } else {
+                    setCode2PassToken(null);
+                    setCode2RunResult(null);
+                  }
+                };
 
                 return (
                   <div className="flex flex-col h-full">
@@ -1235,6 +1376,7 @@ export default function AssessmentPortal() {
                               if (l !== lang) {
                                 setLang(l);
                                 setCode(currentCoding.starterCode[l]);
+                                invalidatePass();
                               }
                             }}
                             className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
@@ -1249,7 +1391,10 @@ export default function AssessmentPortal() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => setCode(currentCoding.starterCode[lang])}
+                        onClick={() => {
+                          setCode(currentCoding.starterCode[lang]);
+                          invalidatePass();
+                        }}
                         className="text-[11px] text-slate-300 hover:text-white inline-flex items-center gap-1 cursor-pointer"
                       >
                         <RotateCcw size={12} />
@@ -1259,8 +1404,11 @@ export default function AssessmentPortal() {
 
                     <textarea
                       value={code}
-                      onChange={(e) => setCode(e.target.value)}
-                      onKeyDown={(e) => handleCodeKeyDown(e, code, setCode)}
+                      onChange={(e) => {
+                        setCode(e.target.value);
+                        invalidatePass();
+                      }}
+                      onKeyDown={(e) => handleCodeKeyDown(e, code, (v) => { setCode(v); invalidatePass(); })}
                       onPaste={(e) => {
                         e.preventDefault();
                         showToast("Pasting external code is disabled.");
@@ -1282,17 +1430,111 @@ export default function AssessmentPortal() {
                       data-gramm_editor="false"
                       data-enable-grammarly="false"
                       data-ms-editor="false"
-                      className="flex-1 min-h-[380px] w-full bg-[#0F1714] text-[#F1F5F9] font-mono text-xs p-4 rounded-b-xl border border-t-0 border-slate-700 focus:outline-none leading-relaxed resize-y select-text"
+                      className="min-h-[300px] w-full bg-[#0F1714] text-[#F1F5F9] font-mono text-xs p-4 rounded-b-xl border border-t-0 border-slate-700 focus:outline-none leading-relaxed resize-y select-text"
                     />
 
-                    <div className="flex items-center justify-between pt-4 mt-2">
+                    {/* Run & Verify Action Bar */}
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                       <button
                         type="button"
-                        onClick={() =>
-                          isFirst
-                            ? setActiveView({ kind: "mcq", index: ROUND3_MCQS.length - 1 })
-                            : setActiveView({ kind: "code", index: 0 })
-                        }
+                        disabled={runningCode}
+                        onClick={() => handleRunCode(currentCoding.id, lang, code)}
+                        className="px-4 py-2 rounded-lg bg-[#C5A866] hover:bg-[#E8D3A2] text-[#1B2420] font-bold text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      >
+                        {runningCode ? (
+                          <>
+                            <Loader2 size={14} className="animate-spin" />
+                            <span>Compiling &amp; Running 5 Test Cases...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play size={14} />
+                            <span>Run &amp; Verify All 5 Test Cases</span>
+                          </>
+                        )}
+                      </button>
+
+                      {runResult && (
+                        <span
+                          className={`text-xs font-bold px-3 py-1 rounded-full ${
+                            runResult.allPassed
+                              ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                              : "bg-red-100 text-red-700 border border-red-300"
+                          }`}
+                        >
+                          {runResult.allPassed
+                            ? `All ${runResult.passedCount}/${runResult.totalCount} Passed — Unlocked ✅`
+                            : `${runResult.passedCount}/${runResult.totalCount} Cases Passed`}
+                        </span>
+                      )}
+                    </div>
+
+                    {runError && (
+                      <div className="mt-2.5 p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
+                        {runError}
+                      </div>
+                    )}
+
+                    {/* Test Case Results Breakdown */}
+                    {runResult && (
+                      <div className="mt-3 border rounded-xl bg-slate-50 p-3 space-y-2 max-h-60 overflow-y-auto">
+                        {runResult.verdicts.map((v) => (
+                          <div
+                            key={v.caseId}
+                            className={`p-2.5 rounded-lg border text-xs ${
+                              v.passed
+                                ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                                : "bg-red-50/70 border-red-200 text-red-900"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between font-semibold">
+                              <span className="flex items-center gap-1.5">
+                                {v.passed ? (
+                                  <CheckCircle2 size={14} className="text-emerald-600" />
+                                ) : (
+                                  <XCircle size={14} className="text-red-600" />
+                                )}
+                                <span>
+                                  {v.isSample ? `Sample Case ${v.caseId}` : `Hidden Case ${v.caseId}`} — {v.status}
+                                </span>
+                              </span>
+                              {v.timeMs && <span className="font-mono text-[10px] opacity-70">{v.timeMs}</span>}
+                            </div>
+
+                            {v.isSample && !v.passed && (
+                              <div className="mt-1.5 grid grid-cols-2 gap-2 font-mono text-[11px]">
+                                <div className="bg-white p-1.5 rounded border">
+                                  <span className="text-[10px] text-slate-500 block">Expected:</span>
+                                  {v.expectedOutput}
+                                </div>
+                                <div className="bg-white p-1.5 rounded border">
+                                  <span className="text-[10px] text-slate-500 block">Your Output:</span>
+                                  {v.actualOutput || "(empty)"}
+                                </div>
+                              </div>
+                            )}
+
+                            {v.errorMessage && (
+                              <pre className="mt-1.5 bg-white p-2 rounded border text-[10px] font-mono text-red-700 overflow-x-auto whitespace-pre-wrap">
+                                {v.errorMessage}
+                              </pre>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between pt-4 mt-2 border-t">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRunError(null);
+                          if (isFirst) {
+                            setActiveView({ kind: "mcq", index: ROUND3_MCQS.length - 1 });
+                          } else {
+                            setActiveView({ kind: "code", index: 0 });
+                          }
+                        }}
                         className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer"
                       >
                         ← Previous Question
@@ -1301,18 +1543,31 @@ export default function AssessmentPortal() {
                       {isFirst ? (
                         <button
                           type="button"
-                          onClick={() => setActiveView({ kind: "code", index: 1 })}
-                          className="px-5 py-2 rounded-lg bg-[#1B2420] hover:bg-[#0E4B4A] text-white text-xs font-semibold cursor-pointer"
+                          disabled={!passToken}
+                          onClick={() => {
+                            setRunError(null);
+                            setActiveView({ kind: "code", index: 1 });
+                          }}
+                          className="px-5 py-2 rounded-lg bg-[#1B2420] hover:bg-[#0E4B4A] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                         >
-                          Next: Coding Problem 2 →
+                          {!passToken && <Lock size={13} />}
+                          <span>
+                            {passToken ? "Next: Coding Problem 2 →" : "Pass All 5 Cases to Unlock Q2"}
+                          </span>
                         </button>
                       ) : (
                         <button
                           type="button"
+                          disabled={!code1PassToken || !passToken}
                           onClick={() => setShowSubmitConfirm(true)}
-                          className="px-5 py-2 rounded-lg bg-[#0E4B4A] hover:bg-[#1B2420] text-white text-xs font-semibold cursor-pointer"
+                          className="px-5 py-2 rounded-lg bg-[#0E4B4A] hover:bg-[#1B2420] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                         >
-                          Review &amp; Submit Test →
+                          {(!code1PassToken || !passToken) && <Lock size={13} />}
+                          <span>
+                            {code1PassToken && passToken
+                              ? "Review & Submit Test →"
+                              : "Pass All 5 Cases to Submit"}
+                          </span>
                         </button>
                       )}
                     </div>

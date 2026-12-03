@@ -7,6 +7,7 @@ import {
   gradeMcqAnswers,
   sendAssessmentReportEmail,
   getExamWindowStatus,
+  verifyCodePassToken,
   StoredAssessmentPayload,
   ProctorViolationLog,
 } from "@/lib/round3Server";
@@ -52,6 +53,20 @@ export async function POST(req: NextRequest) {
         ? "auto_submitted_timeout"
         : "submitted";
 
+    const pass1 = verifyCodePassToken(body.codingAnswers?.code1PassToken, regId, "code-1");
+    const pass2 = verifyCodePassToken(body.codingAnswers?.code2PassToken, regId, "code-2");
+
+    // Manual submission requires passing all test cases for both coding problems
+    if (status === "submitted" && (!pass1.valid || pass1.passedCount < pass1.totalCount || !pass2.valid || pass2.passedCount < pass2.totalCount)) {
+      return NextResponse.json(
+        {
+          error:
+            "All test cases for both Coding Problem 1 and Coding Problem 2 must pass before manual submission.",
+        },
+        { status: 400 }
+      );
+    }
+
     const violations: ProctorViolationLog[] = Array.isArray(body.violations)
       ? body.violations.slice(0, 50)
       : [];
@@ -83,8 +98,12 @@ export async function POST(req: NextRequest) {
       codingAnswers: {
         code1Language: body.codingAnswers?.code1Language === "cpp" ? "cpp" : "python",
         code1Source: String(body.codingAnswers?.code1Source || ""),
+        code1PassedCases: pass1.valid ? pass1.passedCount : Number(body.codingAnswers?.code1PassedCases || 0),
+        code1TotalCases: pass1.valid ? pass1.totalCount : 5,
         code2Language: body.codingAnswers?.code2Language === "cpp" ? "cpp" : "python",
         code2Source: String(body.codingAnswers?.code2Source || ""),
+        code2PassedCases: pass2.valid ? pass2.passedCount : Number(body.codingAnswers?.code2PassedCases || 0),
+        code2TotalCases: pass2.valid ? pass2.totalCount : 5,
       },
       violationCount: Number(body.violationCount ?? violations.length) || 0,
       violations,
