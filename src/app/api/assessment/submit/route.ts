@@ -56,17 +56,6 @@ export async function POST(req: NextRequest) {
     const pass1 = verifyCodePassToken(body.codingAnswers?.code1PassToken, regId, "code-1");
     const pass2 = verifyCodePassToken(body.codingAnswers?.code2PassToken, regId, "code-2");
 
-    // Manual submission requires passing all test cases for both coding problems
-    if (status === "submitted" && (!pass1.valid || pass1.passedCount < pass1.totalCount || !pass2.valid || pass2.passedCount < pass2.totalCount)) {
-      return NextResponse.json(
-        {
-          error:
-            "All test cases for both Coding Problem 1 and Coding Problem 2 must pass before manual submission.",
-        },
-        { status: 400 }
-      );
-    }
-
     const violations: ProctorViolationLog[] = Array.isArray(body.violations)
       ? body.violations.slice(0, 50)
       : [];

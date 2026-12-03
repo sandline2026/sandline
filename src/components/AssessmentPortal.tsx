@@ -818,7 +818,7 @@ export default function AssessmentPortal() {
                   <strong>No Extensions or AI Assistants:</strong> Grammarly, ChatGPT/Copilot sidebars, or injected browser overlays are actively monitored and logged as cheating violations. Disable extensions before starting.
                 </li>
                 <li>
-                  <strong>Case-Based Coding Gate (5 Dec 2026, 2:00 PM – 3:30 PM IST):</strong> 15 Moderate MCQs (2 marks each) + 2 Moderate Coding Problems (<strong>Python 3</strong> or <strong>C++17</strong>). Each coding problem runs against <strong>5 test cases (2 sample + 3 hidden)</strong> — all 5/5 must pass to unlock Coding Problem 2 and submit. Hard cutoff at <strong>3:30 PM IST</strong>.
+                  <strong>Case-Based Coding Problems (5 Dec 2026, 2:00 PM – 3:30 PM IST):</strong> 15 Moderate MCQs (2 marks each) + 2 Moderate Coding Problems (<strong>Python 3</strong> or <strong>C++17</strong>). Each coding problem runs against <strong>5 test cases (2 sample + 3 hidden)</strong> to evaluate your score. You may attempt any question in any order and submit whenever ready before <strong>3:30 PM IST</strong>.
                 </li>
                 <li>
                   <strong>One Attempt Only:</strong> Do not refresh or close the browser; all activity and violations are archived for founder review.
@@ -1057,26 +1057,33 @@ export default function AssessmentPortal() {
               </div>
               <div className="flex justify-between">
                 <span>• <strong>Coding Q1 ({code1Lang.toUpperCase()}):</strong></span>
-                <span className={code1PassToken ? "text-emerald-700 font-bold" : "text-red-600 font-bold"}>
-                  {code1PassToken ? "5/5 Test Cases Passed ✅" : `${code1RunResult?.passedCount || 0}/5 Passed 🔒`}
+                <span className={code1PassToken ? "text-emerald-700 font-bold" : "text-amber-700 font-semibold"}>
+                  {code1PassToken
+                    ? "5/5 Test Cases Passed ✅"
+                    : code1RunResult
+                    ? `${code1RunResult.passedCount}/5 Cases Passed`
+                    : "Not verified yet"}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>• <strong>Coding Q2 ({code2Lang.toUpperCase()}):</strong></span>
-                <span className={code2PassToken ? "text-emerald-700 font-bold" : "text-red-600 font-bold"}>
-                  {code2PassToken ? "5/5 Test Cases Passed ✅" : `${code2RunResult?.passedCount || 0}/5 Passed 🔒`}
+                <span className={code2PassToken ? "text-emerald-700 font-bold" : "text-amber-700 font-semibold"}>
+                  {code2PassToken
+                    ? "5/5 Test Cases Passed ✅"
+                    : code2RunResult
+                    ? `${code2RunResult.passedCount}/5 Cases Passed`
+                    : "Not verified yet"}
                 </span>
               </div>
             </div>
-            {(!code1PassToken || !code2PassToken) ? (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">
-                <strong>Gate Locked:</strong> You must pass all 5/5 test cases in both Coding Problem 1 and Coding Problem 2 before manual submission.
+            {(!code1PassToken || !code2PassToken) && (
+              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                <strong>Tip:</strong> Any coding problem without verified test cases will still submit your written code, or you can go back and click <em>Run &amp; Verify</em> first.
               </div>
-            ) : (
-              <p className="text-xs text-slate-500">
-                Once submitted, you cannot reopen or edit your responses.
-              </p>
             )}
+            <p className="text-xs text-slate-500">
+              Once submitted, you cannot reopen or edit your responses.
+            </p>
             <div className="flex gap-3">
               <button
                 type="button"
@@ -1088,8 +1095,8 @@ export default function AssessmentPortal() {
               <button
                 type="button"
                 onClick={() => submitAssessment("submitted")}
-                disabled={submitting || !code1PassToken || !code2PassToken}
-                className="flex-1 py-2.5 rounded-lg bg-[#0E4B4A] text-white text-xs font-semibold cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                disabled={submitting}
+                className="flex-1 py-2.5 rounded-lg bg-[#0E4B4A] text-white text-xs font-semibold cursor-pointer disabled:opacity-45"
               >
                 {submitting ? "Submitting..." : "Confirm Submit"}
               </button>
@@ -1144,37 +1151,28 @@ export default function AssessmentPortal() {
             <div className="space-y-2">
               {ROUND3_CODING.map((c, idx) => {
                 const isCurrent = activeView.kind === "code" && activeView.index === idx;
-                const isLocked = idx === 1 && !code1PassToken;
                 const isPassed = idx === 0 ? Boolean(code1PassToken) : Boolean(code2PassToken);
                 return (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => {
-                      if (isLocked) {
-                        showToast("Pass all 5/5 test cases in Coding Problem 1 first to unlock Problem 2.");
-                        return;
-                      }
                       setRunError(null);
                       setActiveView({ kind: "code", index: idx });
                     }}
-                    className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold transition border ${
-                      isLocked
-                        ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed"
-                        : isCurrent
-                        ? "bg-[#1B2420] text-[#E8D3A2] border-[#C5A866] cursor-pointer"
+                    className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold transition border cursor-pointer ${
+                      isCurrent
+                        ? "bg-[#1B2420] text-[#E8D3A2] border-[#C5A866]"
                         : isPassed
-                        ? "bg-emerald-50 text-emerald-900 border-emerald-400 cursor-pointer"
-                        : "bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100 cursor-pointer"
+                        ? "bg-emerald-50 text-emerald-900 border-emerald-400"
+                        : "bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
                       <span className="truncate">{c.title}</span>
-                      {isLocked ? (
-                        <Lock size={12} className="shrink-0" />
-                      ) : isPassed ? (
+                      {isPassed && (
                         <CheckCircle2 size={13} className="shrink-0 text-emerald-600" />
-                      ) : null}
+                      )}
                     </div>
                     <div className="text-[10px] opacity-75 mt-0.5">{c.topic}</div>
                   </button>
@@ -1543,31 +1541,21 @@ export default function AssessmentPortal() {
                       {isFirst ? (
                         <button
                           type="button"
-                          disabled={!passToken}
                           onClick={() => {
                             setRunError(null);
                             setActiveView({ kind: "code", index: 1 });
                           }}
-                          className="px-5 py-2 rounded-lg bg-[#1B2420] hover:bg-[#0E4B4A] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                          className="px-5 py-2 rounded-lg bg-[#1B2420] hover:bg-[#0E4B4A] text-white text-xs font-semibold cursor-pointer"
                         >
-                          {!passToken && <Lock size={13} />}
-                          <span>
-                            {passToken ? "Next: Coding Problem 2 →" : "Pass All 5 Cases to Unlock Q2"}
-                          </span>
+                          Next: Coding Problem 2 →
                         </button>
                       ) : (
                         <button
                           type="button"
-                          disabled={!code1PassToken || !passToken}
                           onClick={() => setShowSubmitConfirm(true)}
-                          className="px-5 py-2 rounded-lg bg-[#0E4B4A] hover:bg-[#1B2420] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                          className="px-5 py-2 rounded-lg bg-[#0E4B4A] hover:bg-[#1B2420] text-white text-xs font-semibold cursor-pointer"
                         >
-                          {(!code1PassToken || !passToken) && <Lock size={13} />}
-                          <span>
-                            {code1PassToken && passToken
-                              ? "Review & Submit Test →"
-                              : "Pass All 5 Cases to Submit"}
-                          </span>
+                          Review &amp; Submit Test →
                         </button>
                       )}
                     </div>
