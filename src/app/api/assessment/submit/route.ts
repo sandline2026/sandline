@@ -8,6 +8,8 @@ import {
   sendAssessmentReportEmail,
   getExamWindowStatus,
   verifyCodePassToken,
+  isValidSnapshotDataUrl,
+  appendWebcamSnapshot,
   StoredAssessmentPayload,
   ProctorViolationLog,
 } from "@/lib/round3Server";
@@ -96,9 +98,27 @@ export async function POST(req: NextRequest) {
       },
       violationCount: Number(body.violationCount ?? violations.length) || 0,
       violations,
+      webcamEnabled: existing?.payload.webcamEnabled ?? false,
+      webcamConsentAt: existing?.payload.webcamConsentAt,
+      latestSnapshotDataUrl: existing?.payload.latestSnapshotDataUrl,
+      latestSnapshotAt: existing?.payload.latestSnapshotAt,
+      webcamSnapshots: existing?.payload.webcamSnapshots || [],
       userAgent: req.headers.get("user-agent") || "",
       submissionId,
     };
+
+    const finalSnapshot = String(body.finalSnapshotDataUrl || "").trim();
+    if (isValidSnapshotDataUrl(finalSnapshot)) {
+      payload.webcamEnabled = true;
+      payload.latestSnapshotDataUrl = finalSnapshot;
+      payload.latestSnapshotAt = nowIso;
+      payload.webcamSnapshots = appendWebcamSnapshot(payload.webcamSnapshots, {
+        timestamp: nowIso,
+        reason: "submit",
+        dataUrl: finalSnapshot,
+        note: `Captured at submission (${status})`,
+      });
+    }
 
     await saveAssessmentRecord(regId, candidate.email, payload, existing?.rowId);
 

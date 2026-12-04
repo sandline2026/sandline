@@ -118,6 +118,13 @@ export interface ProctorViolationLog {
   detail: string;
 }
 
+export interface WebcamSnapshotEntry {
+  timestamp: string;
+  reason: "initial" | "periodic" | "violation" | "submit";
+  dataUrl: string;
+  note?: string;
+}
+
 export interface StoredAssessmentPayload {
   regId: string;
   candidateName: string;
@@ -130,6 +137,11 @@ export interface StoredAssessmentPayload {
   idCardDataUrl?: string;
   idCardFileName?: string;
   rulesAcceptedAt?: string;
+  webcamEnabled?: boolean;
+  webcamConsentAt?: string;
+  latestSnapshotDataUrl?: string;
+  latestSnapshotAt?: string;
+  webcamSnapshots?: WebcamSnapshotEntry[];
   mcqAnswers?: Record<number, number>;
   mcqCorrectCount?: number;
   mcqScore?: number;
@@ -148,6 +160,36 @@ export interface StoredAssessmentPayload {
   violations: ProctorViolationLog[];
   userAgent?: string;
   submissionId?: string;
+}
+
+const MAX_WEBCAM_SNAPSHOTS = 12;
+
+export function isValidSnapshotDataUrl(dataUrl: string): boolean {
+  return (
+    /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(dataUrl) &&
+    dataUrl.length <= 280_000
+  );
+}
+
+/**
+ * Append a webcam snapshot while capping row size in Supabase: keeps initial,
+ * violation, and submit evidence frames first, trimming oldest periodic frames.
+ */
+export function appendWebcamSnapshot(
+  existing: WebcamSnapshotEntry[] | undefined,
+  entry: WebcamSnapshotEntry
+): WebcamSnapshotEntry[] {
+  const list = [...(existing || []), entry];
+  if (list.length <= MAX_WEBCAM_SNAPSHOTS) return list;
+
+  const pinned = list.filter((s, idx) => idx === 0 || s.reason !== "periodic");
+  const periodic = list.filter((s, idx) => idx !== 0 && s.reason === "periodic");
+  const remainingSlots = Math.max(0, MAX_WEBCAM_SNAPSHOTS - pinned.length);
+  const keptPeriodic = remainingSlots > 0 ? periodic.slice(-remainingSlots) : [];
+
+  return [...pinned.slice(-MAX_WEBCAM_SNAPSHOTS), ...keptPeriodic].sort(
+    (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+  );
 }
 
 const supabaseUrl =
@@ -574,6 +616,13 @@ export async function sendAssessmentReportEmail(payload: StoredAssessmentPayload
       content: base64Content,
     });
   }
+  if (payload.latestSnapshotDataUrl && payload.latestSnapshotDataUrl.includes("base64,")) {
+    const snapBase64 = payload.latestSnapshotDataUrl.split("base64,")[1];
+    attachments.push({
+      filename: `${payload.regId}_${payload.candidateName.replace(/\s+/g, "_")}_Latest_Webcam.jpg`,
+      content: snapBase64,
+    });
+  }
 
   const violationRows =
     payload.violations.length > 0
@@ -596,6 +645,7 @@ export async function sendAssessmentReportEmail(payload: StoredAssessmentPayload
       <strong>Status:</strong> ${escapeHtml(payload.status)}<br/>
       <strong>MCQ Score:</strong> <span style="font-size: 16px; font-weight: 700; color: #0E4B4A;">${payload.mcqScore ?? 0} / ${payload.mcqMaxScore ?? 30}</span> (${payload.mcqCorrectCount ?? 0} / ${ROUND3_MCQS.length} correct)<br/>
       <strong>Time Taken:</strong> ${Math.round((payload.durationSeconds || 0) / 60)} mins (${payload.durationSeconds || 0} sec)<br/>
+      <strong>Webcam Snapshots Captured:</strong> ${payload.webcamSnapshots?.length ?? 0} (${payload.webcamEnabled ? "Webcam Verified" : "No Webcam Data"})<br/>
       <strong>Proctor Violations:</strong> <span style="color: ${payload.violationCount > 0 ? "#C53030" : "#059669"}; font-weight: 700;">${payload.violationCount}</span></p>
 
       <h3 style="margin-top: 20px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px;">Proctoring Log</h3>

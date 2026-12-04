@@ -25,6 +25,9 @@ import {
   Play,
   XCircle,
   Loader2,
+  Camera,
+  Video,
+  VideoOff,
 } from "lucide-react";
 
 interface TestCaseVerdict {
@@ -103,13 +106,16 @@ export default function AssessmentPortal() {
   const [runError, setRunError] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(ASSESSMENT_DURATION_MINUTES * 60);
 
-  // Proctoring state
+  // Proctoring & Webcam state
   const [violations, setViolations] = useState<ProctorViolation[]>([]);
   const [isFullscreen, setIsFullscreen] = useState(true);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [warningModal, setWarningModal] = useState<ProctorViolation | null>(null);
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [webcamReady, setWebcamReady] = useState(false);
+  const [webcamError, setWebcamError] = useState("");
+  const [lastSnapshotTime, setLastSnapshotTime] = useState<string | null>(null);
 
   // Receipt
   const [receipt, setReceipt] = useState<{
@@ -122,6 +128,11 @@ export default function AssessmentPortal() {
   const isSubmittingRef = useRef(false);
   const lastFocusViolationRef = useRef(0);
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const webcamStreamRef = useRef<MediaStream | null>(null);
+  const onboardingVideoRef = useRef<HTMLVideoElement | null>(null);
+  const examVideoRef = useRef<HTMLVideoElement | null>(null);
+  const webcamReadyRef = useRef(false);
+  webcamReadyRef.current = webcamReady;
   const stateRef = useRef({
     mcqAnswers,
     code1Lang,
@@ -182,6 +193,114 @@ export default function AssessmentPortal() {
     toastTimerRef.current = setTimeout(() => setToastMsg(null), 3200);
   }, []);
 
+  const stopWebcamStream = useCallback(() => {
+    if (webcamStreamRef.current) {
+      webcamStreamRef.current.getTracks().forEach((t) => {
+        try {
+          t.stop();
+        } catch {
+          // ignore track stop failure
+        }
+      });
+      webcamStreamRef.current = null;
+    }
+    setWebcamReady(false);
+  }, []);
+
+  const captureSnapshotDataUrl = useCallback((): string | null => {
+    const videoEl = examVideoRef.current || onboardingVideoRef.current;
+    if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0) {
+      return null;
+    }
+    const stream = webcamStreamRef.current;
+    const activeTrack = stream?.getVideoTracks()?.[0];
+    if (!activeTrack || activeTrack.readyState !== "live") {
+      return null;
+    }
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 320;
+      canvas.height = 240;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.55);
+      if (dataUrl.length < 1500) return null;
+      return dataUrl;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const sendProctorHeartbeat = useCallback(
+    async (
+      reason: "initial" | "periodic" | "violation",
+      note?: string,
+      overrideViolations?: ProctorViolation[]
+    ) => {
+      const cur = stateRef.current;
+      if (!cur.candidate?.regId || !cur.sessionToken) return;
+      const snapshotDataUrl = captureSnapshotDataUrl();
+      try {
+        const res = await fetch("/api/assessment/heartbeat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            regId: cur.candidate.regId,
+            sessionToken: cur.sessionToken,
+            reason,
+            snapshotDataUrl: snapshotDataUrl || undefined,
+            note,
+            cameraActive: webcamReadyRef.current && Boolean(snapshotDataUrl),
+            violationCount: (overrideViolations || cur.violations).length,
+            violations: overrideViolations || cur.violations,
+          }),
+        });
+        if (res.ok && snapshotDataUrl) {
+          setLastSnapshotTime(
+            new Date().toLocaleTimeString("en-IN", {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+              hour12: true,
+            })
+          );
+        }
+      } catch {
+        // non-blocking heartbeat failure
+      }
+    },
+    [captureSnapshotDataUrl]
+  );
+
+  async function enableWebcam() {
+    setWebcamError("");
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setWebcamError("Your browser does not support webcam access. Please use latest Chrome or Edge.");
+      return;
+    }
+    try {
+      stopWebcamStream();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
+        audio: false,
+      });
+      webcamStreamRef.current = stream;
+      setWebcamReady(true);
+      if (onboardingVideoRef.current) {
+        onboardingVideoRef.current.srcObject = stream;
+        onboardingVideoRef.current.play().catch(() => {});
+      }
+    } catch (err: any) {
+      setWebcamReady(false);
+      setWebcamError(
+        err?.name === "NotAllowedError"
+          ? "Camera permission denied. Allow Webcam access in browser address bar and try again."
+          : "Unable to access webcam. Please check camera hardware or close other apps using it."
+      );
+    }
+  }
+
   const submitAssessment = useCallback(
     async (reason: "submitted" | "violation" | "timeout", latestViolations?: ProctorViolation[]) => {
       if (isSubmittingRef.current) return;
@@ -191,6 +310,7 @@ export default function AssessmentPortal() {
 
       const cur = stateRef.current;
       const finalViolations = latestViolations || cur.violations;
+      const finalSnapshotDataUrl = captureSnapshotDataUrl();
 
       try {
         const res = await fetch("/api/assessment/submit", {
@@ -202,6 +322,7 @@ export default function AssessmentPortal() {
             startedAt: cur.startedAt,
             idCardDataUrl: cur.idCardDataUrl,
             idCardFileName: cur.idCardFileName,
+            finalSnapshotDataUrl: finalSnapshotDataUrl || undefined,
             mcqAnswers: cur.mcqAnswers,
             codingAnswers: {
               code1Language: cur.code1Lang,
@@ -230,6 +351,7 @@ export default function AssessmentPortal() {
           submittedAt: data.submittedAt || new Date().toISOString(),
           status: data.status || reason,
         });
+        stopWebcamStream();
         setStage("submitted");
         if (document.fullscreenElement) {
           document.exitFullscreen().catch(() => {});
@@ -246,12 +368,13 @@ export default function AssessmentPortal() {
           submittedAt: new Date().toISOString(),
           status: reason,
         });
+        stopWebcamStream();
         setStage("submitted");
       } finally {
         setSubmitting(false);
       }
     },
-    [showToast]
+    [showToast, captureSnapshotDataUrl, stopWebcamStream]
   );
 
   async function handleRunCode(questionId: string, language: "python" | "cpp", sourceCode: string) {
@@ -318,6 +441,9 @@ export default function AssessmentPortal() {
 
       setViolations((prev) => {
         const next = [...prev, entry];
+        setTimeout(() => {
+          sendProctorHeartbeat("violation", `${type}: ${detail}`, next);
+        }, 120);
         if (next.length >= MAX_PROCTOR_WARNINGS) {
           setWarningModal(entry);
           setTimeout(() => {
@@ -329,8 +455,60 @@ export default function AssessmentPortal() {
         return next;
       });
     },
-    [submitAssessment]
+    [submitAssessment, sendProctorHeartbeat]
   );
+
+  // Attach webcam stream to active <video> and monitor track status + periodic snapshots
+  useEffect(() => {
+    const stream = webcamStreamRef.current;
+    if (!stream || !webcamReady) return;
+    if (stage === "onboarding" && onboardingVideoRef.current) {
+      onboardingVideoRef.current.srcObject = stream;
+      onboardingVideoRef.current.play().catch(() => {});
+    }
+    if (stage === "exam" && examVideoRef.current) {
+      examVideoRef.current.srcObject = stream;
+      examVideoRef.current.play().catch(() => {});
+    }
+  }, [stage, webcamReady]);
+
+  useEffect(() => {
+    if (stage !== "exam") return;
+    const stream = webcamStreamRef.current;
+    const videoTrack = stream?.getVideoTracks()?.[0];
+    const onTrackEnded = () => {
+      setWebcamReady(false);
+      recordViolation(
+        "WEBCAM_DISABLED",
+        "Candidate webcam feed was turned off or disconnected during the exam."
+      );
+    };
+    if (videoTrack) {
+      videoTrack.addEventListener("ended", onTrackEnded);
+    }
+
+    const warmupTimer = setTimeout(() => {
+      sendProctorHeartbeat("periodic", "Exam started live webcam check");
+    }, 3000);
+
+    const snapshotInterval = setInterval(() => {
+      sendProctorHeartbeat("periodic", "Scheduled 20s live webcam snapshot");
+    }, 20000);
+
+    return () => {
+      clearTimeout(warmupTimer);
+      clearInterval(snapshotInterval);
+      if (videoTrack) {
+        videoTrack.removeEventListener("ended", onTrackEnded);
+      }
+    };
+  }, [stage, sendProctorHeartbeat, recordViolation]);
+
+  useEffect(() => {
+    return () => {
+      stopWebcamStream();
+    };
+  }, [stopWebcamStream]);
 
   // Exam countdown timer
   useEffect(() => {
@@ -551,6 +729,15 @@ export default function AssessmentPortal() {
       setIdCardError("University ID Card upload is mandatory.");
       return;
     }
+    if (!webcamReady) {
+      setIdCardError("Live Webcam verification is mandatory before starting the exam.");
+      return;
+    }
+    const initialSnapshotDataUrl = captureSnapshotDataUrl();
+    if (!initialSnapshotDataUrl) {
+      setIdCardError("Could not capture a clear frame from your webcam. Wait 1 second or re-enable camera.");
+      return;
+    }
     if (!rulesAccepted) {
       setIdCardError("Please accept the Assessment Rules & Regulations.");
       return;
@@ -568,6 +755,8 @@ export default function AssessmentPortal() {
           idCardDataUrl,
           idCardFileName,
           rulesAccepted,
+          webcamConsent: true,
+          initialSnapshotDataUrl,
         }),
       });
       const data = await res.json();
@@ -833,9 +1022,69 @@ export default function AssessmentPortal() {
                   className="mt-0.5 accent-[#0E4B4A] w-4 h-4 shrink-0"
                 />
                 <span>
-                  I confirm that my uploaded University ID Card is genuine and I agree to strictly follow all proctoring rules above.
+                  I confirm that my uploaded University ID Card is genuine, my webcam will stay ON for live snapshot monitoring, and I agree to strictly follow all proctoring rules above.
                 </span>
               </label>
+
+              {/* Step 2b: Mandatory Live Webcam Verification */}
+              <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <Camera size={16} className="text-[#0E4B4A]" />
+                    <span className="text-xs font-semibold text-[#1B2420]">
+                      Mandatory Live Webcam Check
+                    </span>
+                  </div>
+                  {webcamReady ? (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                      <Video size={12} />
+                      <span>Webcam Verified</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                      <VideoOff size={12} />
+                      <span>Camera Off</span>
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-center gap-4">
+                  <div className="w-40 h-28 rounded-lg bg-slate-900 border border-slate-300 overflow-hidden shrink-0 flex items-center justify-center relative">
+                    <video
+                      ref={onboardingVideoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className={`w-full h-full object-cover scale-x-[-1] ${webcamReady ? "block" : "hidden"}`}
+                    />
+                    {!webcamReady && (
+                      <div className="text-[11px] text-slate-400 text-center px-2">
+                        Camera Preview Off
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-2 text-xs text-slate-600">
+                    <p>
+                      Sit in a well-lit room with your face clearly visible. Sandline&apos;s proctoring monitor captures automated webcam snapshots throughout your test. Turning off or covering your camera logs a violation.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={enableWebcam}
+                      className="px-3.5 py-2 rounded-lg bg-[#1B2420] hover:bg-[#0E4B4A] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition"
+                    >
+                      <Camera size={14} />
+                      <span>{webcamReady ? "Re-verify Webcam" : "Enable & Verify Webcam"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {webcamError && (
+                  <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2">
+                    <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                    <span>{webcamError}</span>
+                  </div>
+                )}
+              </div>
 
               {idCardError && (
                 <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-start gap-2">
@@ -846,7 +1095,7 @@ export default function AssessmentPortal() {
 
               <button
                 type="button"
-                disabled={!idCardDataUrl || !rulesAccepted || startingExam}
+                disabled={!idCardDataUrl || !webcamReady || !rulesAccepted || startingExam}
                 onClick={handleStartExam}
                 className="w-full py-3 rounded-lg bg-[#0E4B4A] hover:bg-[#1B2420] text-white font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
@@ -1565,6 +1814,36 @@ export default function AssessmentPortal() {
             </div>
           )}
         </main>
+      </div>
+
+      {/* Floating Live Webcam Proctoring Widget */}
+      <div className="fixed bottom-4 right-4 z-40 w-40 rounded-xl overflow-hidden shadow-2xl border border-[#C5A866]/60 bg-[#1B2420] text-white">
+        <div className="relative h-24 bg-black flex items-center justify-center">
+          <video
+            ref={examVideoRef}
+            autoPlay
+            playsInline
+            muted
+            className={`w-full h-full object-cover scale-x-[-1] ${webcamReady ? "block" : "hidden"}`}
+          />
+          {!webcamReady && (
+            <div className="text-[10px] text-red-300 text-center px-2">
+              Camera Disconnected
+            </div>
+          )}
+          <div className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-semibold flex items-center gap-1">
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                webcamReady ? "bg-emerald-400 animate-pulse" : "bg-red-500"
+              }`}
+            />
+            <span>{webcamReady ? "CAM LIVE" : "CAM OFF"}</span>
+          </div>
+        </div>
+        <div className="px-2 py-1 text-[9px] text-slate-300 flex items-center justify-between bg-[#141B18]">
+          <span>Proctor Snap</span>
+          <span>{lastSnapshotTime || "Active"}</span>
+        </div>
       </div>
     </div>
   );

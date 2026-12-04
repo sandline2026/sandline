@@ -5,6 +5,8 @@ import {
   getRecordByRegId,
   saveAssessmentRecord,
   getExamWindowStatus,
+  isValidSnapshotDataUrl,
+  appendWebcamSnapshot,
   StoredAssessmentPayload,
 } from "@/lib/round3Server";
 
@@ -16,6 +18,8 @@ export async function POST(req: NextRequest) {
     const idCardDataUrl = String(body.idCardDataUrl || "").trim();
     const idCardFileName = String(body.idCardFileName || "university-id.jpg").trim();
     const rulesAccepted = Boolean(body.rulesAccepted);
+    const webcamConsent = Boolean(body.webcamConsent);
+    const initialSnapshotDataUrl = String(body.initialSnapshotDataUrl || "").trim();
 
     const candidate = APPROVED_CANDIDATES[regId];
     if (!candidate || !verifySessionToken(sessionToken, regId)) {
@@ -56,6 +60,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (!webcamConsent || !isValidSnapshotDataUrl(initialSnapshotDataUrl)) {
+      return NextResponse.json(
+        { error: "Please enable your Webcam and verify a live camera preview before starting." },
+        { status: 400 }
+      );
+    }
+
     const existing = await getRecordByRegId(regId);
     if (!candidate.isPreview && existing && existing.payload.status !== "started") {
       return NextResponse.json(
@@ -65,6 +76,13 @@ export async function POST(req: NextRequest) {
     }
 
     const nowIso = new Date().toISOString();
+    const updatedSnapshots = appendWebcamSnapshot(existing?.payload.webcamSnapshots, {
+      timestamp: nowIso,
+      reason: "initial",
+      dataUrl: initialSnapshotDataUrl,
+      note: "Pre-exam webcam verification frame",
+    });
+
     const payload: StoredAssessmentPayload = {
       regId: candidate.regId,
       candidateName: candidate.name,
@@ -75,6 +93,11 @@ export async function POST(req: NextRequest) {
       rulesAcceptedAt: nowIso,
       idCardDataUrl,
       idCardFileName,
+      webcamEnabled: true,
+      webcamConsentAt: existing?.payload.webcamConsentAt || nowIso,
+      latestSnapshotDataUrl: initialSnapshotDataUrl,
+      latestSnapshotAt: nowIso,
+      webcamSnapshots: updatedSnapshots,
       violationCount: existing?.payload.violationCount || 0,
       violations: existing?.payload.violations || [],
       userAgent: req.headers.get("user-agent") || "",

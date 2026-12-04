@@ -1,13 +1,32 @@
 "use client";
 
-import React, { useState } from "react";
-import { ClipboardCheck, AlertTriangle, Code2, IdCard, Trash2, ExternalLink } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  ClipboardCheck,
+  AlertTriangle,
+  Code2,
+  IdCard,
+  Trash2,
+  ExternalLink,
+  Camera,
+  RefreshCw,
+  Video,
+  VideoOff,
+} from "lucide-react";
 import type { ApprovedCandidate, StoredAssessmentPayload } from "@/lib/round3Server";
 
 interface AssessmentRow {
   rowId: string;
   createdAt: string;
   payload: StoredAssessmentPayload;
+}
+
+function formatSecondsAgo(iso: string | undefined, nowMs: number): string {
+  if (!iso) return "No snapshot";
+  const diff = Math.max(0, Math.floor((nowMs - new Date(iso).getTime()) / 1000));
+  if (diff < 60) return `${diff}s ago`;
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ${diff % 60}s ago`;
+  return new Date(iso).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" });
 }
 
 export default function AdminAssessmentsClient({
@@ -22,9 +41,42 @@ export default function AdminAssessmentsClient({
     initialRecords[0]?.rowId || null
   );
   const [deleting, setDeleting] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>(
+    new Date().toLocaleTimeString("en-IN", { hour12: true })
+  );
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  const fetchLatestRecords = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const res = await fetch("/api/admin/assessments", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.records)) {
+          setRecords(data.records);
+          setLastSyncedAt(new Date().toLocaleTimeString("en-IN", { hour12: true }));
+        }
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const pollTimer = setInterval(fetchLatestRecords, 8000);
+    const clockTimer = setInterval(() => setNowMs(Date.now()), 2000);
+    return () => {
+      clearInterval(pollTimer);
+      clearInterval(clockTimer);
+    };
+  }, [autoRefresh, fetchLatestRecords]);
 
   const selected = records.find((r) => r.rowId === selectedId) || null;
   const submittedRegIds = new Set(records.map((r) => r.payload.regId));
+  const examCandidates = approvedCandidates.filter((c) => !c.isPreview);
 
   async function handleDelete(rowId: string, name: string) {
     if (!confirm(`Reset assessment attempt for ${name}? This deletes their stored submission.`)) {
@@ -49,6 +101,280 @@ export default function AdminAssessmentsClient({
 
   return (
     <div className="space-y-6">
+      {/* Live Proctoring Grid (6 Candidates Side-by-Side) */}
+      <div className="admin-section" style={{ padding: "18px 20px" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "12px",
+            marginBottom: "14px",
+          }}
+        >
+          <div>
+            <h2 style={{ margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
+              <Camera size={18} />
+              <span>Live Webcam Invigilation Monitor ({examCandidates.length} Candidates)</span>
+            </h2>
+            <p style={{ fontSize: "12px", color: "#64748B", marginTop: "4px" }}>
+              Shows latest automated webcam frames side-by-side with uploaded ID Cards • Last synced:{" "}
+              <strong>{lastSyncedAt}</strong>
+            </p>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <button
+              type="button"
+              onClick={() => setAutoRefresh((v) => !v)}
+              className="admin-btn admin-btn-ghost admin-btn-sm"
+              style={{
+                borderColor: autoRefresh ? "#10B981" : "#CBD5E1",
+                color: autoRefresh ? "#047857" : "#475569",
+              }}
+            >
+              <span>{autoRefresh ? "Auto-Refresh: ON (8s)" : "Auto-Refresh: OFF"}</span>
+            </button>
+            <button
+              type="button"
+              disabled={refreshing}
+              onClick={fetchLatestRecords}
+              className="admin-btn admin-btn-sm"
+            >
+              <RefreshCw size={13} />
+              <span>{refreshing ? "Syncing..." : "Refresh Now"}</span>
+            </button>
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
+            gap: "14px",
+          }}
+        >
+          {examCandidates.map((cand) => {
+            const rec = records.find((r) => r.payload.regId === cand.regId);
+            const p = rec?.payload;
+            const snapAgeSec = p?.latestSnapshotAt
+              ? Math.max(0, Math.floor((nowMs - new Date(p.latestSnapshotAt).getTime()) / 1000))
+              : null;
+            const isLive = p?.status === "started" && p?.webcamEnabled && snapAgeSec !== null && snapAgeSec < 50;
+            const isStale = p?.status === "started" && (!p?.webcamEnabled || snapAgeSec === null || snapAgeSec >= 50);
+
+            return (
+              <div
+                key={cand.regId}
+                style={{
+                  border:
+                    (p?.violationCount || 0) > 0
+                      ? "1.5px solid #FCA5A5"
+                      : isLive
+                      ? "1.5px solid #6EE7B7"
+                      : "1px solid #E2E8F0",
+                  borderRadius: "10px",
+                  padding: "12px",
+                  background: "#FFFFFF",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    gap: "8px",
+                    marginBottom: "8px",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#0F172A" }}>
+                      {cand.name}
+                    </div>
+                    <div style={{ fontSize: "11px", color: "#64748B", fontFamily: "monospace" }}>
+                      ID: {cand.regId}
+                    </div>
+                  </div>
+                  {!p ? (
+                    <span
+                      style={{
+                        fontSize: "10px",
+                        fontWeight: 600,
+                        padding: "2px 8px",
+                        borderRadius: "999px",
+                        background: "#F1F5F9",
+                        color: "#64748B",
+                      }}
+                    >
+                      Not Started
+                    </span>
+                  ) : isLive ? (
+                    <span
+                      style={{
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        padding: "2px 8px",
+                        borderRadius: "999px",
+                        background: "#DCFCE7",
+                        color: "#166534",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <Video size={11} />
+                      <span>LIVE CAM</span>
+                    </span>
+                  ) : isStale ? (
+                    <span
+                      style={{
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        padding: "2px 8px",
+                        borderRadius: "999px",
+                        background: "#FEF3C7",
+                        color: "#B45309",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <VideoOff size={11} />
+                      <span>CAM STALE</span>
+                    </span>
+                  ) : (
+                    <span
+                      style={{
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        padding: "2px 8px",
+                        borderRadius: "999px",
+                        background: "#E0F2FE",
+                        color: "#0369A1",
+                      }}
+                    >
+                      {p.status}
+                    </span>
+                  )}
+                </div>
+
+                {/* Live Webcam + ID Card Side-by-Side */}
+                <div style={{ display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: "8px", marginBottom: "8px" }}>
+                  <div
+                    style={{
+                      background: "#0F172A",
+                      borderRadius: "8px",
+                      height: "112px",
+                      overflow: "hidden",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      position: "relative",
+                    }}
+                  >
+                    {p?.latestSnapshotDataUrl ? (
+                      <img
+                        src={p.latestSnapshotDataUrl}
+                        alt={`${cand.name} live webcam`}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    ) : (
+                      <span style={{ fontSize: "11px", color: "#94A3B8" }}>No Webcam Frame</span>
+                    )}
+                    <div
+                      style={{
+                        position: "absolute",
+                        bottom: "4px",
+                        left: "4px",
+                        background: "rgba(0,0,0,0.7)",
+                        color: "#fff",
+                        fontSize: "9px",
+                        padding: "1px 5px",
+                        borderRadius: "4px",
+                      }}
+                    >
+                      {p ? formatSecondsAgo(p.latestSnapshotAt, nowMs) : "Waiting"}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      background: "#F8FAFC",
+                      border: "1px solid #E2E8F0",
+                      borderRadius: "8px",
+                      height: "112px",
+                      overflow: "hidden",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      position: "relative",
+                    }}
+                  >
+                    {p?.idCardDataUrl ? (
+                      <img
+                        src={p.idCardDataUrl}
+                        alt={`${cand.name} LPU ID`}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    ) : (
+                      <span style={{ fontSize: "10px", color: "#94A3B8" }}>ID Pending</span>
+                    )}
+                    <div
+                      style={{
+                        position: "absolute",
+                        bottom: "4px",
+                        left: "4px",
+                        background: "rgba(15,23,42,0.75)",
+                        color: "#fff",
+                        fontSize: "9px",
+                        padding: "1px 5px",
+                        borderRadius: "4px",
+                      }}
+                    >
+                      ID Card
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    fontSize: "11px",
+                    color: "#475569",
+                  }}
+                >
+                  <div>
+                    Snaps: <strong>{p?.webcamSnapshots?.length ?? 0}</strong> • Warnings:{" "}
+                    <strong style={{ color: (p?.violationCount || 0) > 0 ? "#DC2626" : "#059669" }}>
+                      {p?.violationCount ?? 0}/3
+                    </strong>
+                  </div>
+                  {rec && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(rec.rowId)}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        color: "#0E4B4A",
+                        fontWeight: 700,
+                        fontSize: "11px",
+                        cursor: "pointer",
+                        padding: 0,
+                      }}
+                    >
+                      Inspect →
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Quick Portal Link & Candidate Roster */}
       <div className="admin-section" style={{ padding: "18px 20px" }}>
         <div
@@ -201,6 +527,81 @@ export default function AdminAssessmentsClient({
               <Trash2 size={14} />
               <span>Reset Attempt</span>
             </button>
+          </div>
+
+          {/* Captured Webcam Snapshot Evidence Timeline */}
+          <div
+            style={{
+              border: "1px solid #E2E8F0",
+              borderRadius: "10px",
+              padding: "14px",
+              marginBottom: "18px",
+              background: "#F8FAFC",
+            }}
+          >
+            <h3 style={{ fontSize: "13px", display: "flex", alignItems: "center", gap: "6px", marginBottom: "10px" }}>
+              <Camera size={16} />
+              <span>
+                Webcam Snapshot History ({selected.payload.webcamSnapshots?.length ?? 0} frames saved)
+              </span>
+            </h3>
+            {selected.payload.webcamSnapshots && selected.payload.webcamSnapshots.length > 0 ? (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))",
+                  gap: "10px",
+                }}
+              >
+                {selected.payload.webcamSnapshots.map((snap, idx) => (
+                  <div
+                    key={`${snap.timestamp}-${idx}`}
+                    style={{
+                      background: "#FFFFFF",
+                      border:
+                        snap.reason === "violation" ? "1.5px solid #FCA5A5" : "1px solid #E2E8F0",
+                      borderRadius: "8px",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <img
+                      src={snap.dataUrl}
+                      alt={`Snapshot ${idx + 1}`}
+                      style={{ width: "100%", height: "96px", objectFit: "cover", display: "block" }}
+                    />
+                    <div style={{ padding: "6px 8px", fontSize: "10px" }}>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          textTransform: "uppercase",
+                          color:
+                            snap.reason === "violation"
+                              ? "#DC2626"
+                              : snap.reason === "initial"
+                              ? "#0E4B4A"
+                              : "#475569",
+                        }}
+                      >
+                        {snap.reason}
+                      </div>
+                      <div style={{ color: "#64748B" }}>
+                        {new Date(snap.timestamp).toLocaleTimeString("en-IN", {
+                          timeZone: "Asia/Kolkata",
+                          hour12: true,
+                        })}
+                      </div>
+                      {snap.note && (
+                        <div style={{ color: "#475569", marginTop: "2px" }}>{snap.note}</div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p style={{ fontSize: "12px", color: "#64748B", margin: 0 }}>
+                No webcam snapshots captured yet.
+              </p>
+            )}
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "18px", marginBottom: "18px" }}>
