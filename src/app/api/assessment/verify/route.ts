@@ -32,11 +32,11 @@ export async function POST(req: NextRequest) {
 
     const windowStatus = getExamWindowStatus();
     if (!candidate.isPreview) {
-      if (windowStatus.phase === "BEFORE_WINDOW") {
+      if (windowStatus.phase === "BEFORE_WINDOW" && !windowStatus.inLobbyWindow) {
         return NextResponse.json(
           {
             error:
-              "Portal entry opens strictly on 5th December 2026 at 2:00 PM IST (until 3:30 PM IST). Please log in at 2:00 PM IST.",
+              "Early verification opens on 5th December 2026 at 1:45 PM IST (15 minutes prior). The exam runs from 2:00 PM – 3:30 PM IST.",
           },
           { status: 403 }
         );

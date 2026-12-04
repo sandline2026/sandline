@@ -7,34 +7,54 @@ import {
   ASSESSMENT_DURATION_MINUTES,
 } from "@/data/round3QuestionsPublic";
 
+const LOBBY_EARLY_MINUTES = 15;
+
 export function getExamWindowStatus(graceSecondsAfterEnd = 0) {
   const now = Date.now();
   const startMs = Date.parse(EXAM_WINDOW_START_ISO);
+  const lobbyOpenMs = startMs - LOBBY_EARLY_MINUTES * 60 * 1000;
   const endMs = Date.parse(EXAM_WINDOW_END_ISO);
 
-  if (now < startMs) {
+  if (now < lobbyOpenMs) {
     return {
       phase: "BEFORE_WINDOW" as const,
+      inLobbyWindow: false,
       now,
       startMs,
       endMs,
+      secondsUntilStart: Math.ceil((startMs - now) / 1000),
+      remainingSeconds: ASSESSMENT_DURATION_MINUTES * 60,
+    };
+  }
+  if (now < startMs) {
+    return {
+      phase: "BEFORE_WINDOW" as const,
+      inLobbyWindow: true,
+      now,
+      startMs,
+      endMs,
+      secondsUntilStart: Math.max(1, Math.ceil((startMs - now) / 1000)),
       remainingSeconds: ASSESSMENT_DURATION_MINUTES * 60,
     };
   }
   if (now > endMs + graceSecondsAfterEnd * 1000) {
     return {
       phase: "AFTER_WINDOW" as const,
+      inLobbyWindow: false,
       now,
       startMs,
       endMs,
+      secondsUntilStart: 0,
       remainingSeconds: 0,
     };
   }
   return {
     phase: "OPEN" as const,
+    inLobbyWindow: false,
     now,
     startMs,
     endMs,
+    secondsUntilStart: 0,
     remainingSeconds: Math.max(1, Math.floor((endMs - now) / 1000)),
   };
 }

@@ -6,6 +6,7 @@ import {
   ROUND3_CODING,
   ASSESSMENT_DURATION_MINUTES,
   MAX_PROCTOR_WARNINGS,
+  EXAM_WINDOW_START_ISO,
 } from "@/data/round3QuestionsPublic";
 import {
   ShieldAlert,
@@ -116,6 +117,7 @@ export default function AssessmentPortal() {
   const [webcamReady, setWebcamReady] = useState(false);
   const [webcamError, setWebcamError] = useState("");
   const [lastSnapshotTime, setLastSnapshotTime] = useState<string | null>(null);
+  const [startsInSeconds, setStartsInSeconds] = useState(0);
 
   // Receipt
   const [receipt, setReceipt] = useState<{
@@ -503,6 +505,21 @@ export default function AssessmentPortal() {
       }
     };
   }, [stage, sendProctorHeartbeat, recordViolation]);
+
+  useEffect(() => {
+    if (stage !== "onboarding" || candidate?.isPreview) {
+      setStartsInSeconds(0);
+      return;
+    }
+    const targetMs = Date.parse(EXAM_WINDOW_START_ISO);
+    const updateTick = () => {
+      const rem = Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
+      setStartsInSeconds(rem);
+    };
+    updateTick();
+    const t = setInterval(updateTick, 1000);
+    return () => clearInterval(t);
+  }, [stage, candidate]);
 
   useEffect(() => {
     return () => {
@@ -1093,15 +1110,31 @@ export default function AssessmentPortal() {
                 </div>
               )}
 
+              {startsInSeconds > 0 && (
+                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-2">
+                  <span>
+                    <strong>Early Check-In Open:</strong> Complete your ID Card upload, Webcam verification &amp; rules now. Questions unlock at <strong>2:00 PM IST</strong>.
+                  </span>
+                  <span className="font-mono font-bold shrink-0">
+                    {String(Math.floor(startsInSeconds / 60)).padStart(2, "0")}:
+                    {String(startsInSeconds % 60).padStart(2, "0")}
+                  </span>
+                </div>
+              )}
+
               <button
                 type="button"
-                disabled={!idCardDataUrl || !webcamReady || !rulesAccepted || startingExam}
+                disabled={!idCardDataUrl || !webcamReady || !rulesAccepted || startingExam || startsInSeconds > 0}
                 onClick={handleStartExam}
                 className="w-full py-3 rounded-lg bg-[#0E4B4A] hover:bg-[#1B2420] text-white font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 <Maximize2 size={15} />
                 <span>
-                  {startingExam ? "Unlocking Proctored Session..." : "Enter Fullscreen & Start Test →"}
+                  {startsInSeconds > 0
+                    ? `Verification Ready • Test Unlocks at 2:00 PM IST (${String(Math.floor(startsInSeconds / 60)).padStart(2, "0")}:${String(startsInSeconds % 60).padStart(2, "0")})`
+                    : startingExam
+                    ? "Unlocking Proctored Session..."
+                    : "Enter Fullscreen & Start Test →"}
                 </span>
               </button>
             </div>
