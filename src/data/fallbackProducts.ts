@@ -1941,8 +1941,8 @@ export const FALLBACK_PRODUCTS: Product[] = [
     ],
     "stock_status": "in_stock",
     "images": [
-      "/images/products/noir-off-shoulder-floral-lace-mermaid-gown-1.jpg",
-      "/images/products/noir-off-shoulder-floral-lace-mermaid-gown-2.jpg"
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/noir-off-shoulder-floral-lace-mermaid-gown-1.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/noir-off-shoulder-floral-lace-mermaid-gown-2.jpg"
     ],
     "description": "Timeless evening drama tailored for sunset coastal soirees. An off-the-shoulder floral lace maxi gown featuring a scalloped eyelash-lace ruffled bodice, sculpted mermaid silhouette, and sheer flutter sleeves.",
     "is_active": true,
