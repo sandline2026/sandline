@@ -1919,6 +1919,34 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "description": "Sophisticated cocktail silhouette featuring sheer sparkle balloon sleeves, plunging crossover wrap neckline, self-tie sash belt, and fluid wide-leg tailored trousers.",
     "is_active": true,
     "created_at": "2026-09-19T08:11:00.000Z"
+  },
+  {
+    "id": "prod-84",
+    "name": "Noir Off-Shoulder Floral Lace Mermaid Gown",
+    "slug": "noir-off-shoulder-floral-lace-mermaid-gown",
+    "collection": "resort_evening",
+    "selling_price_usd": 35.38,
+    "cost_price": 1890,
+    "dropship_fee": 800,
+    "stock_quantity": 40,
+    "fabric": "Intricate Floral Guipure Lace & Breathable Stretch Lining",
+    "colors": [
+      "Midnight Noir"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "stock_status": "in_stock",
+    "images": [
+      "/images/products/noir-off-shoulder-floral-lace-mermaid-gown-1.jpg",
+      "/images/products/noir-off-shoulder-floral-lace-mermaid-gown-2.jpg"
+    ],
+    "description": "Timeless evening drama tailored for sunset coastal soirees. An off-the-shoulder floral lace maxi gown featuring a scalloped eyelash-lace ruffled bodice, sculpted mermaid silhouette, and sheer flutter sleeves.",
+    "is_active": true,
+    "created_at": "2026-12-12T10:05:00.000Z"
   }
 ];
 
