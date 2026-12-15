@@ -2069,7 +2069,8 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "stock_quantity": 40,
     "fabric": "Plush Luxury Velour Knit",
     "colors": [
-      "Deep Burgundy Wine"
+      "Deep Burgundy Wine",
+      "Charcoal Taupe"
     ],
     "sizes": [
       "XS",
@@ -2081,7 +2082,9 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "stock_status": "in_stock",
     "images": [
       "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/pocket-co-ord-set-1.jpg",
-      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/pocket-co-ord-set-2.jpg"
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/pocket-co-ord-set-2.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/pocket-co-ord-set-taupe-1.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/pocket-co-ord-set-taupe-2.jpg"
     ],
     "description": "Plush off-duty luxury in a rich burgundy wine velour co-ord set featuring a sleek zip-up hooded jacket with functional front kangaroo pockets paired with flattering flared lounge trousers.",
     "is_active": true,
