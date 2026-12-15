@@ -2057,6 +2057,35 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "description": "Sun-kissed sunset sophistication. A sculpted champagne-sand mermaid maxi gown layered beneath an asymmetric floral lace cape overlay that drapes gracefully across one bare shoulder.",
     "is_active": true,
     "created_at": "2026-12-15T07:40:00.000Z"
+  },
+  {
+    "id": "prod-89",
+    "name": "Pocket Co-ord Set",
+    "slug": "pocket-co-ord-set",
+    "collection": "beach_party",
+    "selling_price_usd": 34.5,
+    "cost_price": 1415,
+    "dropship_fee": 800,
+    "stock_quantity": 40,
+    "fabric": "Plush Luxury Velour Knit",
+    "colors": [
+      "Deep Burgundy Wine"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "stock_status": "in_stock",
+    "images": [
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/pocket-co-ord-set-1.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/pocket-co-ord-set-2.jpg"
+    ],
+    "description": "Plush off-duty luxury in a rich burgundy wine velour co-ord set featuring a sleek zip-up hooded jacket with functional front kangaroo pockets paired with flattering flared lounge trousers.",
+    "is_active": true,
+    "created_at": "2026-12-15T07:50:00.000Z"
   }
 ];
 
