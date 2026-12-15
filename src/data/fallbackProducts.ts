@@ -2003,6 +2003,33 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "description": "Effortless coastal-evening allure. A sculpted black camisole slip dress trimmed with delicate ivory floral lace at the sweetheart neckline and cascading down an asymmetric tiered ruffle hem.",
     "is_active": true,
     "created_at": "2026-12-15T07:20:00.000Z"
+  },
+  {
+    "id": "prod-87",
+    "name": "Cape Co-ord Set",
+    "slug": "cape-co-ord-set",
+    "collection": "resort_evening",
+    "selling_price_usd": 32.8,
+    "cost_price": 1272,
+    "dropship_fee": 1000,
+    "stock_quantity": 30,
+    "fabric": "Sheer Floral Lace Cape Overlay & Sculpted Stretch Crepe",
+    "colors": [
+      "Midnight Noir"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M"
+    ],
+    "stock_status": "in_stock",
+    "images": [
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/cape-co-ord-set-1.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/cape-co-ord-set-2.jpg"
+    ],
+    "description": "Dramatic resort-evening elegance. A two-piece coordinated ensemble pairing a sleek black camisole mermaid dress with an asymmetric sheer floral lace cape overlay draped across one shoulder.",
+    "is_active": true,
+    "created_at": "2026-12-15T07:30:00.000Z"
   }
 ];
 
