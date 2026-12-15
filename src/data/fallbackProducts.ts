@@ -2122,6 +2122,35 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "description": "Sculpted coastal elegance in four refined hues. A sheer floral lace corset-inspired bodice flows seamlessly into a softly draped, hip-skimming satin bodycon maxi silhouette.",
     "is_active": true,
     "created_at": "2026-12-15T08:15:00.000Z"
+  },
+  {
+    "id": "prod-91",
+    "name": "Beaded Cocktail Dress",
+    "slug": "beaded-cocktail-dress",
+    "collection": "resort_evening",
+    "selling_price_usd": 34.32,
+    "cost_price": 1690,
+    "dropship_fee": 900,
+    "stock_quantity": 40,
+    "fabric": "Sculpted Stretch Crepe with Pearl & Crystal Beading",
+    "colors": [
+      "Midnight Black"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "stock_status": "in_stock",
+    "images": [
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/beaded-cocktail-dress-1.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/beaded-cocktail-dress-2.jpg"
+    ],
+    "description": "Red-carpet poise after dusk. A strapless midnight-black floor-length cocktail gown adorned with hand-placed pearl and crystal beading along a contoured sweetheart bodice, ruched waist, and statement high slit.",
+    "is_active": true,
+    "created_at": "2026-12-15T08:22:00.000Z"
   }
 ];
 
