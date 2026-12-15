@@ -2089,6 +2089,39 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "description": "Plush off-duty luxury in a rich burgundy wine velour co-ord set featuring a sleek zip-up hooded jacket with functional front kangaroo pockets paired with flattering flared lounge trousers.",
     "is_active": true,
     "created_at": "2026-12-15T07:50:00.000Z"
+  },
+  {
+    "id": "prod-90",
+    "name": "Lace Bodycon Dress",
+    "slug": "lace-bodycon-dress",
+    "collection": "resort_evening",
+    "selling_price_usd": 38.35,
+    "cost_price": 1341,
+    "dropship_fee": 1200,
+    "stock_quantity": 40,
+    "fabric": "Sheer Floral Lace Bodice & Draped Satin Crepe",
+    "colors": [
+      "Sage Green",
+      "Midnight Black",
+      "Champagne Ivory",
+      "Dusty Mauve"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "stock_status": "in_stock",
+    "images": [
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/lace-bodycon-dress-sage.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/lace-bodycon-dress-black.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/lace-bodycon-dress-ivory.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/lace-bodycon-dress-mauve.jpg"
+    ],
+    "description": "Sculpted coastal elegance in four refined hues. A sheer floral lace corset-inspired bodice flows seamlessly into a softly draped, hip-skimming satin bodycon maxi silhouette.",
+    "is_active": true,
+    "created_at": "2026-12-15T08:15:00.000Z"
   }
 ];
 
