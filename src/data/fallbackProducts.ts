@@ -1947,6 +1947,34 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "description": "Timeless evening drama tailored for sunset coastal soirees. An off-the-shoulder floral lace maxi gown featuring a scalloped eyelash-lace ruffled bodice, sculpted mermaid silhouette, and sheer flutter sleeves.",
     "is_active": true,
     "created_at": "2026-12-12T10:05:00.000Z"
+  },
+  {
+    "id": "prod-85",
+    "name": "Sheer Cocktail Dress",
+    "slug": "sheer-cocktail-dress",
+    "collection": "resort_evening",
+    "selling_price_usd": 35.75,
+    "cost_price": 1521,
+    "dropship_fee": 1000,
+    "stock_quantity": 40,
+    "fabric": "Sheer Floral Lace Bodice & Ruched Satin Crepe",
+    "colors": [
+      "Midnight Noir"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "stock_status": "in_stock",
+    "images": [
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/sheer-cocktail-dress-1.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/sheer-cocktail-dress-2.jpg"
+    ],
+    "description": "Evening glamour meets sculpted minimalism. A high-neck halter gown crafted with an intricate sheer floral lace bodice and a figure-flattering ruched satin mermaid skirt, complete with an open-back silhouette.",
+    "is_active": true,
+    "created_at": "2026-12-15T07:00:00.000Z"
   }
 ];
 
