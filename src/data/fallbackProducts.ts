@@ -1975,6 +1975,34 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "description": "Evening glamour meets sculpted minimalism. A high-neck halter gown crafted with an intricate sheer floral lace bodice and a figure-flattering ruched satin mermaid skirt, complete with an open-back silhouette.",
     "is_active": true,
     "created_at": "2026-12-15T07:00:00.000Z"
+  },
+  {
+    "id": "prod-86",
+    "name": "Ruffle Slip Dress",
+    "slug": "ruffle-slip-dress",
+    "collection": "resort_evening",
+    "selling_price_usd": 30.65,
+    "cost_price": 1490,
+    "dropship_fee": 800,
+    "stock_quantity": 40,
+    "fabric": "Soft Stretch Jersey & Contrast Ivory Floral Lace",
+    "colors": [
+      "Midnight Noir & Ivory Lace"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "stock_status": "in_stock",
+    "images": [
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/ruffle-slip-dress-1.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/ruffle-slip-dress-2.jpg"
+    ],
+    "description": "Effortless coastal-evening allure. A sculpted black camisole slip dress trimmed with delicate ivory floral lace at the sweetheart neckline and cascading down an asymmetric tiered ruffle hem.",
+    "is_active": true,
+    "created_at": "2026-12-15T07:20:00.000Z"
   }
 ];
 
