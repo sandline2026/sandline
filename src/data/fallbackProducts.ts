@@ -2030,6 +2030,33 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "description": "Dramatic resort-evening elegance. A two-piece coordinated ensemble pairing a sleek black camisole mermaid dress with an asymmetric sheer floral lace cape overlay draped across one shoulder.",
     "is_active": true,
     "created_at": "2026-12-15T07:30:00.000Z"
+  },
+  {
+    "id": "prod-88",
+    "name": "Sandstone Asymmetric Lace Cape Gown",
+    "slug": "sandstone-asymmetric-lace-cape-gown",
+    "collection": "resort_evening",
+    "selling_price_usd": 35.5,
+    "cost_price": 1500,
+    "dropship_fee": 1000,
+    "stock_quantity": 30,
+    "fabric": "Floral Guipure Lace Cape & Sculpted Stretch Crepe",
+    "colors": [
+      "Champagne Sand"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M"
+    ],
+    "stock_status": "in_stock",
+    "images": [
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/sandstone-asymmetric-lace-cape-gown-1.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/sandstone-asymmetric-lace-cape-gown-2.jpg"
+    ],
+    "description": "Sun-kissed sunset sophistication. A sculpted champagne-sand mermaid maxi gown layered beneath an asymmetric floral lace cape overlay that drapes gracefully across one bare shoulder.",
+    "is_active": true,
+    "created_at": "2026-12-15T07:40:00.000Z"
   }
 ];
 
