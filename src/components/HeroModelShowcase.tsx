@@ -16,39 +16,39 @@ interface HeroLook {
 const HERO_LOOKS: HeroLook[] = [
   {
     id: "1",
-    name: "Tulum Terracotta Laser-Cut Maxi Set",
-    edit: "The Beach Party Edit",
-    priceUsd: 49.7,
-    image: "/images/products/tulum-terracotta-laser-cut-maxi-set.jpg",
-    slug: "tulum-terracotta-laser-cut-maxi-set",
-    badge: "✦ NEW DROP • RESORT 2026",
+    name: "Beaded Cocktail Dress",
+    edit: "The Resort Evening Edit",
+    priceUsd: 34.32,
+    image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/beaded-cocktail-dress-1.jpg",
+    slug: "beaded-cocktail-dress",
+    badge: "✦ NEW DROP • PEARL BEADED",
   },
   {
     id: "2",
-    name: "Mykonos Scallop Crochet Maxi Set",
-    edit: "The Wedding Night Edit",
-    priceUsd: 61.54,
-    image: "/images/products/mykonos-scallop-crochet-maxi-set.jpg",
-    slug: "mykonos-scallop-crochet-maxi-set",
-    badge: "✦ HAND-CROCHETED",
+    name: "Lace Bodycon Dress",
+    edit: "The Resort Evening Edit",
+    priceUsd: 38.35,
+    image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/lace-bodycon-dress-sage.jpg",
+    slug: "lace-bodycon-dress",
+    badge: "✦ 4 SHADES AVAILABLE",
   },
   {
     id: "3",
-    name: "Saint-Tropez Citrus Tiered Chiffon Dress",
+    name: "Backless Pencil Dress",
     edit: "The Resort Evening Edit",
-    priceUsd: 32.0,
-    image: "/images/products/saint-tropez-citrus-tiered-chiffon-dress.jpg",
-    slug: "saint-tropez-citrus-tiered-chiffon-dress",
-    badge: "✦ SUNLIT SILHOUETTE",
+    priceUsd: 42.38,
+    image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/backless-pencil-dress-1.jpg",
+    slug: "backless-pencil-dress",
+    badge: "✦ STATEMENT BACK",
   },
   {
     id: "4",
-    name: "Ibiza Tassel Crochet & Sarong Set",
-    edit: "The Beach Party Edit",
-    priceUsd: 31.0,
-    image: "/images/products/ibiza-tassel-crochet-watercolor-sarong-set.jpg",
-    slug: "ibiza-tassel-crochet-watercolor-sarong-set",
-    badge: "✦ ISLAND BREEZE",
+    name: "Sheer Fishtail Dress",
+    edit: "The Resort Evening Edit",
+    priceUsd: 24.18,
+    image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/sheer-fishtail-dress-wine.jpg",
+    slug: "sheer-fishtail-dress",
+    badge: "✦ 3 POLKA SHADES",
   },
 ];
 
@@ -140,10 +140,10 @@ export default function HeroModelShowcase() {
 
       {/* Floating Trust Accent Tag */}
       <div className="hero-trust-tag">
-        <span className="star">✦</span>
+        <span className="star">★</span>
         <div>
-          <strong>Resort 2026 Collection</strong>
-          <span>78 Handcrafted Silhouettes Live</span>
+          <strong>4.9 / 5 Atelier Rating</strong>
+          <span>New Couture Drop • 1,420+ Wardrobes</span>
         </div>
       </div>
     </div>

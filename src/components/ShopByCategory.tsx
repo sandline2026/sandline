@@ -14,15 +14,15 @@ const CATEGORIES: CategoryItem[] = [
   {
     id: "dresses",
     name: "Dresses",
-    subtitle: "Flowy Slips & Maxi Gowns",
-    image: "/images/products/saint-tropez-citrus-tiered-chiffon-dress.jpg",
+    subtitle: "Lace Bodycons & Cocktail Gowns",
+    image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/lace-bodycon-dress-mauve.jpg",
     href: "/shop?category=dresses",
   },
   {
     id: "sets",
     name: "Coord Sets",
-    subtitle: "Linen & Silk Co-ords",
-    image: "/images/products/maldives-drawstring-resort-co-ord-set.jpg",
+    subtitle: "Velour & Tailored Cape Sets",
+    image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/cape-co-ord-set-1.jpg",
     href: "/shop?category=sets",
   },
   {

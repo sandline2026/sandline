@@ -19,64 +19,64 @@ interface NewOutfit {
 
 const NEW_OUTFITS: NewOutfit[] = [
   {
-    id: "outfit-tulum",
-    name: "Tulum Terracotta Laser-Cut Maxi Set",
-    slug: "tulum-terracotta-laser-cut-maxi-set",
-    priceUsd: 49.7,
-    image: "/images/products/tulum-terracotta-laser-cut-maxi-set.jpg",
-    category: "The Beach Party Edit",
-    sizes: ["XS", "S", "M", "L"],
+    id: "outfit-sheer-fishtail",
+    name: "Sheer Fishtail Dress",
+    slug: "sheer-fishtail-dress",
+    priceUsd: 24.18,
+    image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/sheer-fishtail-dress-brown.jpg",
+    category: "The Resort Evening Edit",
+    sizes: ["S", "M", "L"],
+    badge: "✦ 3 POLKA SHADES",
+  },
+  {
+    id: "outfit-backless-pencil",
+    name: "Backless Pencil Dress",
+    slug: "backless-pencil-dress",
+    priceUsd: 42.38,
+    image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/backless-pencil-dress-1.jpg",
+    category: "The Resort Evening Edit",
+    sizes: ["S", "M", "L"],
     badge: "✦ NEW DROP",
   },
   {
-    id: "outfit-mykonos",
-    name: "Mykonos Scallop Crochet Maxi Set",
-    slug: "mykonos-scallop-crochet-maxi-set",
-    priceUsd: 61.54,
-    image: "/images/products/mykonos-scallop-crochet-maxi-set.jpg",
-    category: "The Wedding Night Edit",
-    sizes: ["M", "L", "XL"],
-    badge: "✦ HAND-CROCHETED",
-  },
-  {
-    id: "outfit-st-tropez",
-    name: "Saint-Tropez Citrus Tiered Chiffon Dress",
-    slug: "saint-tropez-citrus-tiered-chiffon-dress",
-    priceUsd: 32,
-    image: "/images/products/saint-tropez-citrus-tiered-chiffon-dress.jpg",
+    id: "outfit-beaded-cocktail",
+    name: "Beaded Cocktail Dress",
+    slug: "beaded-cocktail-dress",
+    priceUsd: 34.32,
+    image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/beaded-cocktail-dress-1.jpg",
     category: "The Resort Evening Edit",
-    sizes: ["XS", "S", "M", "L"],
-    badge: "✦ SUNLIT SILHOUETTE",
+    sizes: ["XS", "S", "M", "L", "XL"],
+    badge: "✦ PEARL & CRYSTAL",
   },
   {
-    id: "outfit-ibiza",
-    name: "Ibiza Tassel Crochet & Sarong Set",
-    slug: "ibiza-tassel-crochet-watercolor-sarong-set",
-    priceUsd: 31,
-    image: "/images/products/ibiza-tassel-crochet-watercolor-sarong-set.jpg",
-    category: "The Beach Party Edit",
-    sizes: ["XS", "S", "M", "L"],
-    badge: "✦ ISLAND BREEZE",
+    id: "outfit-lace-bodycon",
+    name: "Lace Bodycon Dress",
+    slug: "lace-bodycon-dress",
+    priceUsd: 38.35,
+    image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/lace-bodycon-dress-sage.jpg",
+    category: "The Resort Evening Edit",
+    sizes: ["S", "M", "L", "XL"],
+    badge: "✦ 4 SHADES LIVE",
   },
   {
-    id: "outfit-maldives",
-    name: "Maldives Sunset Cutout Swimsuit & Sarong Set",
-    slug: "maldives-sunset-cutout-swimsuit-sarong-set",
-    priceUsd: 43.79,
-    image: "/images/products/maldives-sunset-cutout-swimsuit-sarong-set.jpg",
+    id: "outfit-pocket-coord",
+    name: "Pocket Co-ord Set",
+    slug: "pocket-co-ord-set",
+    priceUsd: 34.5,
+    image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/pocket-co-ord-set-1.jpg",
     category: "The Beach Party Edit",
-    sizes: ["M", "L", "XL"],
-    badge: "✦ RESORT SWIM",
+    sizes: ["XS", "S", "L", "XL", "XXL"],
+    badge: "✦ 2 LUXE VELOURS",
   },
   {
-    id: "outfit-santorini",
-    name: "Santorini Daisy Cutout Halter Swimsuit",
-    slug: "santorini-daisy-cutout-halter-swimsuit",
-    priceUsd: 44.38,
-    image: "/images/products/santorini-daisy-cutout-halter-swimsuit.jpg",
-    category: "The Beach Party Edit",
-    sizes: ["M", "L", "XL"],
-    badge: "✦ RESORT SWIM",
+    id: "outfit-sandstone-cape",
+    name: "Sandstone Asymmetric Lace Cape Gown",
+    slug: "sandstone-asymmetric-lace-cape-gown",
+    priceUsd: 35.5,
+    image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/sandstone-asymmetric-lace-cape-gown-1.jpg",
+    category: "The Resort Evening Edit",
+    sizes: ["XS", "S", "M"],
+    badge: "✦ LACE CAPE",
   },
 ];
 
@@ -116,12 +116,12 @@ export default function NewArrivalsSection() {
         <div className="new-arrivals-badge-row">
           <span className="dot" />
           <span className="new-arrivals-eyebrow">
-            ✦ FRESH DROP • RESORT 2026 EDIT • HAND-FINISHED ATELIER
+            ✦ JUST LANDED • SEASON II COUTURE &amp; LOUNGE EDIT
           </span>
         </div>
-        <h2 className="new-arrivals-title">New In: Sunset &amp; Sea.</h2>
+        <h2 className="new-arrivals-title">New In: Sunset &amp; After Dark.</h2>
         <p className="new-arrivals-subtitle">
-          Sculpted crochet halters, tiered citrus chiffons, and laser-cut maxi wraps — just landed from our India atelier for your next escape.
+          Sculpted lace bodycons, pearl-beaded cocktail silhouettes, polka sheer fishtails, and plush velour co-ords — freshly curated for your next getaway.
         </p>
       </div>
 
@@ -168,7 +168,7 @@ export default function NewArrivalsSection() {
 
       <div className="new-arrivals-footer-bar reveal">
         <Link href="/shop" className="new-arrivals-explore-all-btn">
-          View All 78 Silhouettes in Wardrobe →
+          View All Curated Silhouettes →
         </Link>
       </div>
     </section>

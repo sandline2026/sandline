@@ -14,6 +14,7 @@ import MobileMenuDrawer from "@/components/MobileMenuDrawer";
 import InstagramFeed from "@/components/InstagramFeed";
 import ShopByCategory from "@/components/ShopByCategory";
 import NewArrivalsSection from "@/components/NewArrivalsSection";
+import CustomerReviewsSection from "@/components/CustomerReviewsSection";
 import "./sandline.css";
 
 export default function Home() {
@@ -102,6 +103,7 @@ export default function Home() {
         {/* Desktop Links (Hidden on mobile) */}
         <div className="nav-links desktop-only-nav">
           <Link href="/shop">Shop</Link>
+          <Link href="#reviews">Reviews</Link>
           <Link href="#story">Story</Link>
           <Link href="/size-guide">Size Guide</Link>
           <Link href="#contact">Contact</Link>
@@ -125,29 +127,46 @@ export default function Home() {
       />
 
       {/* Hero Section */}
-      <header className="hero">
-        <div className="hero-bg"></div>
+      <header className="hero hero-editorial-v2">
+        <div className="hero-bg hero-bg-v2"></div>
         <div className="horizon-line-deco"></div>
         <div className="hero-content">
           <div className="hero-eyebrow">
             <span className="dot"></span>
-            <span className="eyebrow">✦ RESORTWEAR DESIGNED &amp; HAND-FINISHED IN INDIA • SHIPPED WORLDWIDE</span>
+            <span className="eyebrow">✦ SEASON II DROP • DESIGNED IN INDIA • SHIPPED WORLDWIDE</span>
           </div>
           <h1>
-            Dresses cut for<br />
-            <em>where the tide</em><br />
-            meets the party.
+            Silhouettes cut for<br />
+            <em>sundown cocktails</em><br />
+            &amp; shoreline nights.
           </h1>
           <p className="hero-sub">
-            Sandline designs ethereal slip silhouettes, lightweight silks, and sculpted wraps for honeymoons, beach weddings, and sundown gatherings from Bali to Mykonos.
+            Sculpted lace bodycons, pearl-beaded evening gowns, sheer polka fishtails, and plush velour co-ords tailored for cocktail nights, destination weddings, and elevated escapes.
           </p>
           <div className="hero-cta">
             <Link className="btn" href="/shop">
-              Explore All Silhouettes →
+              Shop Season II Drop →
             </Link>
-            <Link className="btn ghost" href="#collections">
-              Discover The 3 Edits ↓
+            <Link className="btn ghost" href="#reviews">
+              Read Client Reviews ★ 4.9
             </Link>
+          </div>
+
+          <div className="hero-v2-trust-strip">
+            <div className="hero-v2-trust-item">
+              <strong>4.9 / 5 ★</strong>
+              <span>1,420+ Client Reviews</span>
+            </div>
+            <div className="hero-v2-trust-divider" />
+            <div className="hero-v2-trust-item">
+              <strong>XS – XXL</strong>
+              <span>Tailored Resort Fit</span>
+            </div>
+            <div className="hero-v2-trust-divider" />
+            <div className="hero-v2-trust-item">
+              <strong>7-Day</strong>
+              <span>Doorstep Exchange</span>
+            </div>
           </div>
         </div>
 
@@ -155,14 +174,57 @@ export default function Home() {
         <HeroModelShowcase />
       </header>
 
-      {/* Editorial Destination Bar & Tabs (Escape Mobile Style) */}
+      {/* Editorial Destination Bar & Tabs */}
       <MobileDestinationBar />
+
+      {/* Fresh Drop: New Arrivals Grid (Up front so new dresses shine immediately) */}
+      <NewArrivalsSection />
+
+      {/* Season II Dual-Look Atelier Spotlight Banner */}
+      <section className="season-spotlight-section">
+        <div className="season-spotlight-banner reveal">
+          <div className="spotlight-copy-col">
+            <span className="spotlight-eyebrow">✦ ATELIER SPOTLIGHT • SEASON II</span>
+            <h2>From lace-draped curves to midnight pearl slits.</h2>
+            <p>
+              Our newest arrivals pair breathable sheer mesh and hand-placed beading with travel-ready crepes and plush velour — effortless straight out of the suitcase.
+            </p>
+            <div className="spotlight-actions">
+              <Link href="/product/lace-bodycon-dress" className="spotlight-primary-btn">
+                Shop Lace Bodycon (4 Shades) →
+              </Link>
+              <Link href="/product/sheer-fishtail-dress" className="spotlight-secondary-btn">
+                Explore Sheer Fishtail
+              </Link>
+            </div>
+          </div>
+
+          <div className="spotlight-visual-duo">
+            <Link href="/product/lace-bodycon-dress" className="spotlight-photo-card tall">
+              <img
+                src="https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/lace-bodycon-dress-sage.jpg"
+                alt="Lace Bodycon Dress in Sage Green"
+                loading="lazy"
+              />
+              <span className="spotlight-photo-tag">Lace Bodycon · 4 Shades</span>
+            </Link>
+            <Link href="/product/backless-pencil-dress" className="spotlight-photo-card offset">
+              <img
+                src="https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/backless-pencil-dress-2.jpg"
+                alt="Backless Pencil Dress Butterfly Back"
+                loading="lazy"
+              />
+              <span className="spotlight-photo-tag">Backless Butterfly Edit</span>
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {/* Shop By Category 2-Column Luxury Grid */}
       <ShopByCategory />
 
-      {/* Fresh Drop 2026: All Under ₹3,000 New Arrivals Section */}
-      <NewArrivalsSection />
+      {/* Client Diaries: Customer Reviews & Verified Ratings */}
+      <CustomerReviewsSection />
 
       {/* Decorative Wave Separation */}
       <svg className="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" style={{ marginTop: "-2px" }}>
@@ -174,9 +236,9 @@ export default function Home() {
         <div className="story reveal">
           <div className="story-copy">
             <span className="eyebrow">The Sandline Story</span>
-            <h2>Made in India. Worn on every beach.</h2>
+            <h2>Made in India. Worn on every coast.</h2>
             <p>
-              We work with trusted artisan ateliers across India, each chosen for their generational craft in lightweight resortwear. Every Sandline piece is hand-finished and inspected before its journey across the ocean.
+              We work with trusted artisan ateliers across India, each chosen for hand-finished lacework, pearl beading, and fluid resort tailoring. Every Sandline piece is inspected individually before its journey across the ocean.
             </p>
             <div className="story-stats">
               <div>
@@ -188,15 +250,15 @@ export default function Home() {
                 <div className="lbl">Countries Shipped</div>
               </div>
               <div>
-                <div className="num">100%</div>
-                <div className="lbl">Hand-Finished</div>
+                <div className="num">4.9★</div>
+                <div className="lbl">Client Rating</div>
               </div>
             </div>
           </div>
           <div className="story-visual" style={{ padding: 0, overflow: "hidden", borderRadius: "20px" }}>
             <img
-              src="/images/products/jaipur-blossom-embroidered-poplin-overshirt.jpg"
-              alt="India Atelier Craftsmanship"
+              src="https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/sandstone-asymmetric-lace-cape-gown-1.jpg"
+              alt="Sandstone Asymmetric Lace Cape Gown"
               style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", borderRadius: "20px" }}
             />
           </div>
@@ -221,14 +283,14 @@ export default function Home() {
             <span className="price-tag">from $28</span>
             <div className="art">
               <img
-                src="/images/products/mykonos-scallop-crochet-maxi-set.jpg"
+                src="https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/lace-bodycon-dress-ivory.jpg"
                 alt="The Wedding Night Edit"
                 style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center" }}
               />
             </div>
             <div className="label">
               <div className="eyebrow">The Wedding Night Edit</div>
-              <h3>Scallop Bandeaus &amp; Crochet Maxis</h3>
+              <h3>Champagne Lace &amp; Sculpted Gowns</h3>
             </div>
           </Link>
 
@@ -241,14 +303,14 @@ export default function Home() {
             <span className="price-tag">from $28</span>
             <div className="art">
               <img
-                src="/images/products/tulum-terracotta-laser-cut-maxi-set.jpg"
+                src="https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/pocket-co-ord-set-1.jpg"
                 alt="The Beach Party Edit"
                 style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center" }}
               />
             </div>
             <div className="label">
               <div className="eyebrow">The Beach Party Edit</div>
-              <h3>Laser-Cut Maxis &amp; Watercolor Sarongs</h3>
+              <h3>Velour Co-ords &amp; Draped Sets</h3>
             </div>
           </Link>
 
@@ -258,17 +320,17 @@ export default function Home() {
             className="collection-card reveal"
             style={{ display: "block", textDecoration: "none", color: "inherit" }}
           >
-            <span className="price-tag">from $31</span>
+            <span className="price-tag">from $24</span>
             <div className="art">
               <img
-                src="/images/products/saint-tropez-citrus-tiered-chiffon-dress.jpg"
+                src="https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/beaded-cocktail-dress-1.jpg"
                 alt="The Resort Evening Edit"
                 style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center" }}
               />
             </div>
             <div className="label">
               <div className="eyebrow">The Resort Evening Edit</div>
-              <h3>Citrus Chiffons &amp; Crystal Blouses</h3>
+              <h3>Beaded Cocktails &amp; Sheer Silhouettes</h3>
             </div>
           </Link>
         </div>
