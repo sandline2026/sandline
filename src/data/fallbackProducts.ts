@@ -2151,6 +2151,63 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "description": "Red-carpet poise after dusk. A strapless midnight-black floor-length cocktail gown adorned with hand-placed pearl and crystal beading along a contoured sweetheart bodice, ruched waist, and statement high slit.",
     "is_active": true,
     "created_at": "2026-12-15T08:22:00.000Z"
+  },
+  {
+    "id": "prod-92",
+    "name": "Backless Pencil Dress",
+    "slug": "backless-pencil-dress",
+    "collection": "resort_evening",
+    "selling_price_usd": 42.38,
+    "cost_price": 2331,
+    "dropship_fee": 1000,
+    "stock_quantity": 40,
+    "fabric": "Soft Stretch Jersey with Sequined Butterfly Appliqué & Beaded Fringe",
+    "colors": [
+      "Mocha Taupe"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L"
+    ],
+    "stock_status": "in_stock",
+    "images": [
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/backless-pencil-dress-1.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/backless-pencil-dress-2.jpg"
+    ],
+    "description": "Statement after-dark allure in a mocha-taupe halter pencil mini dress with billowing cold-shoulder cape sleeves, cascading beaded back fringe chains, and a radiant gold-sequin butterfly motif.",
+    "is_active": true,
+    "created_at": "2026-12-15T08:28:00.000Z"
+  },
+  {
+    "id": "prod-93",
+    "name": "Sheer Fishtail Dress",
+    "slug": "sheer-fishtail-dress",
+    "collection": "resort_evening",
+    "selling_price_usd": 24.18,
+    "cost_price": 1043,
+    "dropship_fee": 700,
+    "stock_quantity": 40,
+    "fabric": "Ruched Polka-Dot Chiffon & Sheer Mesh Overlay",
+    "colors": [
+      "Chocolate Brown Polka",
+      "Wine Burgundy Polka",
+      "Noir Black Polka"
+    ],
+    "sizes": [
+      "S",
+      "M",
+      "L"
+    ],
+    "stock_status": "in_stock",
+    "images": [
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/sheer-fishtail-dress-brown.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/sheer-fishtail-dress-wine.jpg",
+      "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/sheer-fishtail-dress-black.jpg"
+    ],
+    "description": "Playful resort romance in three polka-dot shades. A square-neck body-skimming chiffon maxi dress with sculpted centre-front ruching over the hips and a breezy, sheer flared fishtail skirt.",
+    "is_active": true,
+    "created_at": "2026-12-19T08:30:00.000Z"
   }
 ];
 
