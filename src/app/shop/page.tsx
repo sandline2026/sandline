@@ -23,6 +23,12 @@ const collectionTabs = [
 ];
 
 import { getCachedProducts } from "@/lib/productsCache";
+import {
+  CATEGORY_LIST,
+  classifyProductCategory,
+  getCategoryMeta,
+  normalizeCategoryParam,
+} from "@/lib/productCategories";
 
 export default async function Shop({
   searchParams,
@@ -43,34 +49,13 @@ export default async function Shop({
   const activeFabrics = sp.fabric ? sp.fabric.split(",").filter(Boolean) : [];
   const activeColors = sp.colors ? sp.colors.split(",").filter(Boolean) : [];
 
-  const activeCategory = sp.category ? sp.category.toLowerCase().trim() : null;
+  const activeCategory = normalizeCategoryParam(sp.category);
+  const categoryMeta = activeCategory ? getCategoryMeta(activeCategory) : null;
 
   if (activeCategory) {
-    if (activeCategory === "dresses") {
-      products = products.filter((p: any) =>
-        /dress|gown|slip|maxi|midi/i.test(p.name)
-      );
-    } else if (activeCategory === "sets" || activeCategory === "matching_sets") {
-      products = products.filter((p: any) =>
-        /set|co-ord|palazzo/i.test(p.name)
-      );
-    } else if (activeCategory === "jeans" || activeCategory === "denim") {
-      products = products.filter((p: any) =>
-        /jeans|denim|pintuck|flare/i.test(p.name)
-      );
-    } else if (activeCategory === "tops") {
-      products = products.filter((p: any) =>
-        /top|blouse|shirt|cami|halter|pullover|bralette/i.test(p.name)
-      );
-    } else if (activeCategory === "bottoms") {
-      products = products.filter((p: any) =>
-        /shorts|skirt|culotte|bermuda/i.test(p.name)
-      );
-    } else if (activeCategory === "accessories") {
-      products = products.filter((p: any) =>
-        /hat|straw|fedora|accessory/i.test(p.name)
-      );
-    }
+    products = products.filter(
+      (p: any) => classifyProductCategory(p.name) === activeCategory
+    );
   }
 
   if (activeSizes.length > 0) {
@@ -112,24 +97,53 @@ export default async function Shop({
       <section className="collection-hero-wrap">
         <div className="collection-eyebrow">
           <span>✦</span>
-          <span>ALL SILHOUETTES • SHIPPED WORLDWIDE</span>
+          <span>
+            {categoryMeta
+              ? `CURATED CATEGORY • ${categoryMeta.label.toUpperCase()}`
+              : "ALL SILHOUETTES • SHIPPED WORLDWIDE"}
+          </span>
         </div>
-        <h1 className="collection-title">The Complete Wardrobe.</h1>
+        <h1 className="collection-title">
+          {categoryMeta ? categoryMeta.title : "The Complete Wardrobe."}
+        </h1>
         <p className="collection-desc">
-          Honeymoon, beach party, resort evening — explore handcrafted silks, breezy linen slips, and sculpted wraps designed for coastal luxury.
+          {categoryMeta
+            ? categoryMeta.description
+            : "Honeymoon, beach party, resort evening — explore handcrafted silks, breezy linen slips, and sculpted wraps designed for coastal luxury."}
         </p>
 
-        {/* Collection Filter Tabs */}
+        {/* Category Filter Switcher */}
         <div className="collection-switcher">
-          {collectionTabs.map((tab) => (
+          <Link
+            href="/shop"
+            className={`collection-switch-tab ${!activeCategory ? "active" : ""}`}
+          >
+            All Categories
+          </Link>
+          {CATEGORY_LIST.map((cat) => (
             <Link
-              key={tab.slug}
-              href={tab.href}
-              className={`collection-switch-tab ${tab.slug === "all" ? "active" : ""}`}
+              key={cat.slug}
+              href={`/shop?category=${cat.slug}`}
+              className={`collection-switch-tab ${activeCategory === cat.slug ? "active" : ""}`}
             >
-              {tab.label}
+              {cat.label}
             </Link>
           ))}
+        </div>
+
+        {/* Collection Edit Links */}
+        <div className="collection-switcher" style={{ marginTop: "10px", opacity: 0.9 }}>
+          {collectionTabs
+            .filter((tab) => tab.slug !== "all")
+            .map((tab) => (
+              <Link
+                key={tab.slug}
+                href={tab.href}
+                className="collection-switch-tab"
+              >
+                {tab.label}
+              </Link>
+            ))}
         </div>
       </section>
 
