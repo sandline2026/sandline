@@ -46,7 +46,7 @@ const NEW_OUTFITS: NewOutfit[] = [
     image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/beaded-cocktail-dress-1.jpg",
     category: "The Resort Evening Edit",
     sizes: ["XS", "S", "M", "L", "XL"],
-    badge: "✦ PEARL & CRYSTAL",
+    badge: "✦ 10% + ADDL. 5% OFF",
   },
   {
     id: "outfit-lace-bodycon",
@@ -158,6 +158,11 @@ export default function NewArrivalsSection() {
               <div className="new-arrival-sizes">
                 <span>Sizes:</span> {item.sizes.join(" • ")}
               </div>
+              {item.slug === "beaded-cocktail-dress" && (
+                <div style={{ marginBottom: "10px" }}>
+                  <span className="card-offer-strip">10% OFF + Additional 5% OFF</span>
+                </div>
+              )}
               <Link href={`/product/${item.slug}`} className="new-arrival-cta">
                 Shop Silhouette →
               </Link>

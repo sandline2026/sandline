@@ -246,6 +246,8 @@ export default async function CollectionPage({
               {products.map((product: any) => {
                 const hasPhoto = product.images && product.images.length > 0;
                 const isOutOfStock = product.stock_status === "out_of_stock";
+                const isBeadedSpecial =
+                  product.id === "prod-91" || product.slug === "beaded-cocktail-dress";
 
                 return (
                   <div className="product-grid-card" key={product.id}>
@@ -255,6 +257,9 @@ export default async function CollectionPage({
                         priceUsd={Number(product.selling_price_usd)}
                         className="floating-price-tag"
                       />
+                      {isBeadedSpecial && (
+                        <span className="floating-promo-tag">10% + Addl. 5% OFF</span>
+                      )}
 
                       <WishlistButton
                         id={product.id}
@@ -306,6 +311,9 @@ export default async function CollectionPage({
                           <div className="product-card-sizes">
                             Sizes: {product.sizes.join(", ")}
                           </div>
+                        )}
+                        {isBeadedSpecial && (
+                          <span className="card-offer-strip">10% OFF + Additional 5% OFF</span>
                         )}
                       </div>
 

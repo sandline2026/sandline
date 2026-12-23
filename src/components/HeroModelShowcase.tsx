@@ -21,7 +21,7 @@ const HERO_LOOKS: HeroLook[] = [
     priceUsd: 201.18,
     image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/beaded-cocktail-dress-1.jpg",
     slug: "beaded-cocktail-dress",
-    badge: "✦ NEW DROP • PEARL BEADED",
+    badge: "✦ 10% + ADDITIONAL 5% OFF",
   },
   {
     id: "2",
