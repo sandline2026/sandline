@@ -1079,7 +1079,7 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "selling_price_usd": 29.59,
     "cost_price": 500,
     "dropship_fee": 1000,
-    "stock_quantity": 20,
+    "stock_quantity": 0,
     "fabric": "Double-Layered Mesh & Beaded Straps",
     "colors": [
       "Sunburst Tan / Aqua"
@@ -1090,7 +1090,7 @@ export const FALLBACK_PRODUCTS: Product[] = [
       "L",
       "XL"
     ],
-    "stock_status": "in_stock",
+    "stock_status": "out_of_stock",
     "images": [
       "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/solstice-sun-and-moon-ruched-halter-cami-1.jpg",
       "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/solstice-sun-and-moon-ruched-halter-cami-2.jpg"
