@@ -221,14 +221,18 @@ export default async function ProductDetail({
                   priceUsd={Number(product.selling_price_usd)}
                   className="product-price-amount"
                 />
-                {product.id !== "prod-73" && !product.slug?.includes("sheer") && (
-                  <>
-                    <ProductPrice
-                      priceUsd={Number(product.selling_price_usd) * 1.3}
-                      className="product-original-price"
-                    />
-                    <span className="product-discount-pill">-30%</span>
-                  </>
+                {product.id === "prod-91" || product.slug === "beaded-cocktail-dress" ? (
+                  <span className="product-discount-pill">10% + Additional 5% OFF</span>
+                ) : (
+                  product.id !== "prod-73" && !product.slug?.includes("sheer") && (
+                    <>
+                      <ProductPrice
+                        priceUsd={Number(product.selling_price_usd) * 1.3}
+                        className="product-original-price"
+                      />
+                      <span className="product-discount-pill">-30%</span>
+                    </>
+                  )
                 )}
               </div>
               <span className="product-shipping-tag">
@@ -275,6 +279,7 @@ export default async function ProductDetail({
               inStock={inStock}
               image={hasPhoto ? product.images[0] : null}
               allowCoupon={product.id !== "prod-73" && !product.slug?.includes("sheer")}
+              extraDiscountPercent={product.id === "prod-91" || product.slug === "beaded-cocktail-dress" ? 5 : 0}
             />
 
             {/* Delivery Pincode Checker */}

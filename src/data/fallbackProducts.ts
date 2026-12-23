@@ -2128,7 +2128,7 @@ export const FALLBACK_PRODUCTS: Product[] = [
     "name": "Beaded Cocktail Dress",
     "slug": "beaded-cocktail-dress",
     "collection": "resort_evening",
-    "selling_price_usd": 34.32,
+    "selling_price_usd": 201.18,
     "cost_price": 1690,
     "dropship_fee": 900,
     "stock_quantity": 40,

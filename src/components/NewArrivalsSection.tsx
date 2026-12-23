@@ -42,7 +42,7 @@ const NEW_OUTFITS: NewOutfit[] = [
     id: "outfit-beaded-cocktail",
     name: "Beaded Cocktail Dress",
     slug: "beaded-cocktail-dress",
-    priceUsd: 34.32,
+    priceUsd: 201.18,
     image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/beaded-cocktail-dress-1.jpg",
     category: "The Resort Evening Edit",
     sizes: ["XS", "S", "M", "L", "XL"],

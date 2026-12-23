@@ -24,7 +24,7 @@ const INSTAGRAM_LOOKS: LookItem[] = [
     caption: "Pearl-crusted sweetheart bodice and a statement slit made for skyline cocktails ✨🖤",
     productName: "Beaded Cocktail Dress",
     productSlug: "beaded-cocktail-dress",
-    priceUsd: 34.32,
+    priceUsd: 201.18,
     collection: "The Resort Evening Edit",
   },
   {

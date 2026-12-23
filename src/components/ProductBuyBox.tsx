@@ -21,6 +21,7 @@ interface ProductBuyBoxProps {
   inStock: boolean;
   image: string | null;
   allowCoupon?: boolean;
+  extraDiscountPercent?: number;
 }
 
 export default function ProductBuyBox({
@@ -33,6 +34,7 @@ export default function ProductBuyBox({
   inStock,
   image,
   allowCoupon = true,
+  extraDiscountPercent = 0,
 }: ProductBuyBoxProps) {
   const router = useRouter();
   const { addToCart, applyCoupon } = useCart();
@@ -58,7 +60,12 @@ export default function ProductBuyBox({
   // Calculate pricing
   const hasCouponDiscount = allowCoupon !== false;
   const couponDiscountVal = hasCouponDiscount ? Math.round(currentPrice * 0.1 * 100) / 100 : 0;
-  const finalPrice = Math.round((currentPrice - couponDiscountVal) * 100) / 100;
+  const afterPrimary = currentPrice - couponDiscountVal;
+  const extraDiscountVal =
+    hasCouponDiscount && extraDiscountPercent > 0
+      ? Math.round(afterPrimary * (extraDiscountPercent / 100) * 100) / 100
+      : 0;
+  const finalPrice = Math.round((afterPrimary - extraDiscountVal) * 100) / 100;
   const totalSavings = Math.round((currentPrice - finalPrice) * 100) / 100;
 
   // Track scroll for sticky bottom bar
@@ -210,7 +217,10 @@ export default function ProductBuyBox({
               <div className="actual-pay-prices">
                 <span className="final-price-bold">{formatPrice(finalPrice)}</span>
                 <span className="original-strike">{formatPrice(currentPrice)}</span>
-                <span className="savings-green-pill">Save {formatPrice(totalSavings)}</span>
+                <span className="savings-green-pill">
+                  Save {formatPrice(totalSavings)}
+                  {extraDiscountPercent > 0 ? ` (10% + ${extraDiscountPercent}%)` : ""}
+                </span>
               </div>
             </div>
             <button type="button" className="actual-pay-toggle-link">
@@ -232,13 +242,29 @@ export default function ProductBuyBox({
                   <span>-{formatPrice(couponDiscountVal)}</span>
                 </div>
               )}
+              {extraDiscountVal > 0 && (
+                <div className="breakdown-row discount-text">
+                  <span>
+                    <code className="coupon-inline-tag">SANDLINE5</code> — Additional {extraDiscountPercent}% off
+                  </span>
+                  <span>-{formatPrice(extraDiscountVal)}</span>
+                </div>
+              )}
               <div className="breakdown-divider" />
               <div className="breakdown-row breakdown-final-row">
                 <strong>Your final price</strong>
                 <strong>{formatPrice(finalPrice)}</strong>
               </div>
               <div className="breakdown-explainer">
-                • <code>NEW10</code> gives 10% off on your first order.
+                {extraDiscountVal > 0 ? (
+                  <>
+                    • <code>NEW10</code> gives 10% off + <code>SANDLINE5</code> gives an additional {extraDiscountPercent}% off.
+                  </>
+                ) : (
+                  <>
+                    • <code>NEW10</code> gives 10% off on your first order.
+                  </>
+                )}
               </div>
             </div>
           )}
@@ -274,8 +300,10 @@ export default function ProductBuyBox({
               <div className="offer-item-content">
                 <span className="offer-code-chip">SANDLINE5</span>
                 <div className="offer-details">
-                  <strong>5% OFF entire order</strong>
-                  <span>Special resort edit discount</span>
+                  <strong>
+                    {extraDiscountPercent > 0 ? `Additional ${extraDiscountPercent}% OFF` : "5% OFF entire order"}
+                  </strong>
+                  <span>{extraDiscountPercent > 0 ? "Stacks with 10% off" : "Special resort edit discount"}</span>
                 </div>
               </div>
               <button

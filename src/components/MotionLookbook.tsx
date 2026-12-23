@@ -21,7 +21,7 @@ const LOOKBOOK_REEL: LookbookItem[] = [
     id: "1",
     name: "Beaded Cocktail Dress",
     edit: "The Resort Evening Edit",
-    priceUsd: 34.32,
+    priceUsd: 201.18,
     image: "https://cdn.jsdelivr.net/gh/sandline2026/sandline@main/public/images/products/beaded-cocktail-dress-1.jpg",
     slug: "beaded-cocktail-dress",
     poseLocation: "Sunset Gala Cocktail Terrace",
